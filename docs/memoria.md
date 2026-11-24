@@ -121,7 +121,7 @@ Topic `terremotos.replay`, schema `replay`, etiqueta UI `dataMode=replay`.
 
 ## 9. Publicación (defensa)
 
-- **Vídeo de defensa en YouTube:** [https://youtu.be/vaq_z8r1Dyc](https://youtu.be/vaq_z8r1Dyc) (14:42, 1.35x, con marcas de tiempo por bloques temáticos).
+- **Vídeo de defensa en YouTube:** [https://youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM) (14:42, 1.35x, con marcas de tiempo por bloques temáticos).
 - **Miniatura oficial del vídeo:** `docs/evidencias/capturas/miniatura-video.jpg`
 - **Panel público desplegado:** https://observatorio-sismico-alvaro.netlify.app  
 - **API (túnel ngrok):** https://jasmine-unpainted-oat.ngrok-free.dev  

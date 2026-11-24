@@ -5,7 +5,7 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-Almucero%2Fobservatorio--sismico-blue?logo=github)](https://github.com/Almucero/observatorio-sismico)
 [![Netlify Status](https://img.shields.io/badge/Netlify-Desplegado-00C7B7?logo=netlify)](https://observatorio-sismico-alvaro.netlify.app)
-[![YouTube Video](https://img.shields.io/badge/YouTube-V%C3%ADdeo%20de%20Defensa%20(14:42)-FF0000?logo=youtube)](https://youtu.be/vaq_z8r1Dyc)
+[![YouTube Video](https://img.shields.io/badge/YouTube-V%C3%ADdeo%20de%20Defensa%20(14:42)-FF0000?logo=youtube)](https://youtu.be/cgk_DfAwjEM)
 [![Docker Compose](https://img.shields.io/badge/Docker%20Compose-5%20Servicios-2496ED?logo=docker)](compose.yaml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-OpenAPI%203.1-009688?logo=fastapi)](http://127.0.0.1:8000/api/salud)
 [![Angular](https://img.shields.io/badge/Angular-19%20%2B%20Three.js-DD0031?logo=angular)](https://observatorio-sismico-alvaro.netlify.app)
@@ -40,21 +40,21 @@ Para dar respuesta rigurosa a esta cuestión, el sistema combina:
 
 ## 3. Vídeo de Defensa y Demostración en Vivo
 
-[![Vídeo de Defensa del Observatorio de Actividad Sísmica](docs/evidencias/capturas/miniatura-video.jpg)](https://youtu.be/vaq_z8r1Dyc)
+[![Vídeo de Defensa del Observatorio de Actividad Sísmica](docs/evidencias/capturas/miniatura-video.jpg)](https://youtu.be/cgk_DfAwjEM)
 
-> 📺 **Enlace directo a YouTube:** [https://youtu.be/vaq_z8r1Dyc](https://youtu.be/vaq_z8r1Dyc)  
+> 📺 **Enlace directo a YouTube:** [https://youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM)  
 > ⏱️ **Duración:** 14:42.
 
 ### Marcas de tiempo (Índice de contenido)
 
 | Minuto | Bloque temático | Contenido cubierto |
 |:---:|---|---|
-| [**`00:00`**](https://youtu.be/vaq_z8r1Dyc?t=0) | **Introducción y Metodología** | Presentación, estructura del repositorio, portal documental y adaptación de Spec Kit para agentes de IA. |
-| [**`02:54`**](https://youtu.be/vaq_z8r1Dyc?t=174) | **Arquitectura y Pipeline de Datos** | Composición de Docker (5 servicios aislados con Kafka), Productor (feed live y FDSN 2025) y Consumidor (validación, cuarentena, deduplicación y enriquecimiento espacial con Natural Earth). |
-| [**`06:27`**](https://youtu.be/vaq_z8r1Dyc?t=387) | **Persistencia, API y Frontend** | Esquemas SQL en PostgreSQL (separación de histórico y `replay`), API FastAPI, túnel ngrok y frontend en Angular 19 con tolerancia a fallos mediante Netlify Blobs. |
-| [**`09:56`**](https://youtu.be/vaq_z8r1Dyc?t=596) | **Demostración en Vivo (Panel Web)** | Interacción 3D con Three.js, filtrado espacial/temporal, comparativa multi-fuente (sismos en España) y prueba real de resiliencia apagando el stack backend en vivo. |
-| [**`12:58`**](https://youtu.be/vaq_z8r1Dyc?t=778) | **Demostración del Modo Replay** | Activación y ejecución acelerada de simulación histórica en canal y esquema aislados (`replay.*`). |
-| [**`13:21`**](https://youtu.be/vaq_z8r1Dyc?t=801) | **Rúbrica de Evaluación y Cierre** | Justificación detallada de los 5 criterios de la rúbrica oficial (Extracción, Calidad, Modelado, Análisis, Reflexión y Costes) para optar al Sobresaliente. |
+| [**`00:00`**](https://youtu.be/cgk_DfAwjEM?t=0) | **Introducción y Metodología** | Presentación, estructura del repositorio, portal documental y adaptación de Spec Kit para agentes de IA. |
+| [**`02:54`**](https://youtu.be/cgk_DfAwjEM?t=174) | **Arquitectura y Pipeline de Datos** | Composición de Docker (5 servicios aislados con Kafka), Productor (feed live y FDSN 2025) y Consumidor (validación, cuarentena, deduplicación y enriquecimiento espacial con Natural Earth). |
+| [**`06:27`**](https://youtu.be/cgk_DfAwjEM?t=387) | **Persistencia, API y Frontend** | Esquemas SQL en PostgreSQL (separación de histórico y `replay`), API FastAPI, túnel ngrok y frontend en Angular 19 con tolerancia a fallos mediante Netlify Blobs. |
+| [**`09:56`**](https://youtu.be/cgk_DfAwjEM?t=596) | **Demostración en Vivo (Panel Web)** | Interacción 3D con Three.js, filtrado espacial/temporal, comparativa multi-fuente (sismos en España) y prueba real de resiliencia apagando el stack backend en vivo. |
+| [**`12:58`**](https://youtu.be/cgk_DfAwjEM?t=778) | **Demostración del Modo Replay** | Activación y ejecución acelerada de simulación histórica en canal y esquema aislados (`replay.*`). |
+| [**`13:21`**](https://youtu.be/cgk_DfAwjEM?t=801) | **Rúbrica de Evaluación y Cierre** | Justificación detallada de los 5 criterios de la rúbrica oficial (Extracción, Calidad, Modelado, Análisis, Reflexión y Costes) para optar al Sobresaliente. |
 
 ---
 
