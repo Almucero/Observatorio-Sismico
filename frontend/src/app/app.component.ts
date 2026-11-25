@@ -446,7 +446,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     if (this.apiFailed()) {
       list.push(
         this.eventRows().length
-          ? 'La API o el túnel no responden. Se muestra la última lectura correcta.'
+          ? 'La API o el túnel no responden. Se muestra la última lectura correcta, en el tramo de fechas que tenía datos.'
           : 'La API o el túnel no responden.'
       );
     }
@@ -492,6 +492,8 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   private catalog: Events | null = null;
   private catalogAt = 0;
   private catalogStats: StatsResponse | null = null;
+  // Fechas rellenadas solas porque la API no responde; no se envían en la consulta
+  private rangeFromCache = false;
   private points: GlobePoint[] = [];
   private labels: CountryLabel[] = [];
   private countryTargets = new Map<string, CountryTarget>();
@@ -591,9 +593,11 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   onStart(event: Event): void {
+    this.rangeFromCache = false;
     this.startLocal.set((event.target as HTMLInputElement).value);
   }
   onEnd(event: Event): void {
+    this.rangeFromCache = false;
     this.endLocal.set((event.target as HTMLInputElement).value);
   }
   onMinMag(event: Event): void {
@@ -835,6 +839,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   clearFilters(): void {
+    this.rangeFromCache = false;
     this.startLocal.set('');
     this.endLocal.set('');
     this.minMag.set(null);
@@ -1247,8 +1252,12 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   private queryParams(): string {
     const params = new URLSearchParams();
-    if (this.startLocal()) params.set('start', new Date(this.startLocal()).toISOString());
-    if (this.endLocal()) params.set('end', new Date(this.endLocal()).toISOString());
+    if (!this.rangeFromCache && this.startLocal()) {
+      params.set('start', new Date(this.startLocal()).toISOString());
+    }
+    if (!this.rangeFromCache && this.endLocal()) {
+      params.set('end', new Date(this.endLocal()).toISOString());
+    }
     if (this.minMag() !== null && Number.isFinite(this.minMag()!)) {
       params.set('min_mag', String(this.minMag()));
     }
@@ -1288,13 +1297,53 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   private isBaseQuery(): boolean {
+    const openRange = this.rangeFromCache || (!this.startLocal() && !this.endLocal());
     return (
       this.source() === ALL_SOURCES &&
-      !this.startLocal() &&
-      !this.endLocal() &&
+      openRange &&
       this.minMag() === null &&
       !this.countryId()
     );
+  }
+
+  private toLocalInput(ms: number, ceil: boolean): string {
+    const date = new Date(ms);
+    if (ceil && (date.getSeconds() > 0 || date.getMilliseconds() > 0)) {
+      date.setSeconds(0, 0);
+      date.setMinutes(date.getMinutes() + 1);
+    } else {
+      date.setSeconds(0, 0);
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  // De cuándo a cuándo llega la última lectura guardada
+  private cachedSpan(): { start: number; end: number } | null {
+    const statsStart = Date.parse(this.catalogStats?.periodo?.start ?? '');
+    const statsEnd = Date.parse(this.catalogStats?.periodo?.end ?? '');
+    if (Number.isFinite(statsStart) && Number.isFinite(statsEnd) && statsEnd >= statsStart) {
+      return { start: statsStart, end: statsEnd };
+    }
+    let min = Infinity;
+    let max = -Infinity;
+    for (const feature of this.catalog?.features ?? []) {
+      const time = feature.properties?.time;
+      if (typeof time !== 'number' || !Number.isFinite(time)) continue;
+      if (time < min) min = time;
+      if (time > max) max = time;
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+    return { start: min, end: max };
+  }
+
+  private pinCachedRange(): void {
+    if ((this.startLocal() || this.endLocal()) && !this.rangeFromCache) return;
+    const span = this.cachedSpan();
+    if (!span) return;
+    this.rangeFromCache = true;
+    this.startLocal.set(this.toLocalInput(span.start, false));
+    this.endLocal.set(this.toLocalInput(span.end, true));
   }
 
   private rememberCatalog(events: Events, stats: StatsResponse | null, savedAt: number): void {
@@ -1586,9 +1635,9 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     const points: GlobePoint[] = [];
     const rows: EventRow[] = [];
     let omitted = 0;
-    for (const feature of data.features) {
-      const p = feature.properties;
-      const c = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : [];
+      for (const feature of data.features) {
+        const p = feature.properties;
+        const c = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : [];
       const [lon, lat, rawDepth] = c;
       if (
         !p ||
@@ -1601,7 +1650,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
         continue;
       }
       const id = String(feature.id ?? 'ND');
-      const magnitude = typeof p.mag === 'number' && Number.isFinite(p.mag) ? p.mag : null;
+        const magnitude = typeof p.mag === 'number' && Number.isFinite(p.mag) ? p.mag : null;
       const depth = typeof rawDepth === 'number' && Number.isFinite(rawDepth) ? rawDepth : null;
       const row: EventRow = {
         id,
@@ -1642,7 +1691,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     this.eventRows.set(rows.slice(0, MAX_TABLE_ROWS));
     this.truncated.set(Boolean(data.metadata?.truncated));
     this.lastRead.set(this.date(readAt));
-    this.generated.set(this.date(data.metadata?.generated));
+      this.generated.set(this.date(data.metadata?.generated));
   }
 
   private paintStats(data: StatsResponse): void {
@@ -1707,6 +1756,11 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
       this.paintEvents(data, Date.now());
       this.apiFailed.set(false);
+      if (this.rangeFromCache) {
+        this.rangeFromCache = false;
+        this.startLocal.set('');
+        this.endLocal.set('');
+      }
       this.status.set(config.mode === 'demo' ? 'Demo' : 'Conectada');
       let stats: StatsResponse | null = null;
       if (config.mode === 'api') stats = await this.loadStats(config, headers, qs);
@@ -1717,6 +1771,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
         this.apiFailed.set(true);
         this.status.set('Sin respuesta');
         if (!this.catalog) await this.loadSharedCatalog();
+        this.pinCachedRange();
         this.applyOfflineView();
       }
     } finally {

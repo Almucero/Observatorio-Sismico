@@ -33,7 +33,9 @@ Para dar respuesta rigurosa a esta cuestión, el sistema combina:
 |---|---|---|
 | **Repositorio oficial** | [github.com/Almucero/observatorio-sismico](https://github.com/Almucero/observatorio-sismico) | Código fuente, configuración Docker, esquemas SQL y documentación. |
 | **Panel público (Netlify)** | [observatorio-sismico-alvaro.netlify.app](https://observatorio-sismico-alvaro.netlify.app) | SPA pública con globo 3D, filtros, métricas y modo resiliencia (*fallback offline*). |
-| **API pública (ngrok)** | `https://jasmine-unpainted-oat.ngrok-free.dev` | Túnel seguro HTTPS hacia el servicio FastAPI local (`:8000`). |
+| **Cuadro de mando KPI 2025** | [observatorio-sismico-alvaro.netlify.app/dashboard/](https://observatorio-sismico-alvaro.netlify.app/dashboard/) | Dashboard Plotly estático (catálogo USGS M≥4 de 2025). Sin API ni Docker. Detalle: [`docs/dashboard-kpis.md`](docs/dashboard-kpis.md). |
+| **CSV del dashboard** | [`frontend/public/data/sismos-2025-m4.csv`](frontend/public/data/sismos-2025-m4.csv) | Extracto (~18 302 filas) exportado desde PostgreSQL; se publica con Netlify. |
+| **API pública (ngrok)** | [jasmine-unpainted-oat.ngrok-free.dev](https://jasmine-unpainted-oat.ngrok-free.dev) | Túnel seguro HTTPS hacia el servicio FastAPI local (`:8000`). |
 | **Salud de la API (local)** | [http://127.0.0.1:8000/api/salud](http://127.0.0.1:8000/api/salud) | Comprobación de conectividad, última ingesta y estado de fuentes. |
 
 ---
@@ -65,9 +67,16 @@ El repositorio cuenta con una documentación estructurada y enlazada para facili
 ```
 Terremotos/
 ├── README.md                          <-- Esta guía general del proyecto
+├── scripts/
+│   ├── export_sismos_2025.py          <-- Export CSV 2025 M≥4 desde PostgreSQL
+│   └── build_dashboard_kpis.py        <-- Genera frontend/public/dashboard/index.html (Plotly)
+├── frontend/public/
+│   ├── data/sismos-2025-m4.csv        <-- Extracto estático (~18k filas) para el dashboard
+│   └── dashboard/index.html           <-- Cuadro de mando KPI (ruta Netlify /dashboard/)
 └── docs/
     ├── README.md                      <-- Índice general de documentación
     ├── memoria.md                     <-- Memoria técnica completa (10 apartados de rúbrica)
+    ├── dashboard-kpis.md              <-- KPIs, OKR y uso del panel Plotly 2025
     ├── DESPLIEGUE.md                  <-- Guía paso a paso de Netlify y túnel ngrok
     ├── entregables-checklist.md       <-- Lista de comprobación canónica frente a rúbrica
     ├── USO-SPECKIT.md                 <-- Metodología y trazabilidad con Spec Kit
@@ -95,6 +104,7 @@ Terremotos/
 - **Para verificar la lista final de comprobación:** Revisar [`docs/entregables-checklist.md`](docs/entregables-checklist.md).
 - **Para reproducir el despliegue en Netlify y ngrok:** Seguir [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 - **Para comprobar las pruebas de aceptación y fallos controlados:** Explorar [`docs/evidencias/README.md`](docs/evidencias/README.md).
+- **Para el cuadro de mando Plotly (KPIs 2025):** Ver [`docs/dashboard-kpis.md`](docs/dashboard-kpis.md) y la ruta pública `/dashboard/`.
 
 ---
 

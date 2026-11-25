@@ -5,6 +5,7 @@
 | [**Vídeo de defensa (YouTube)**](https://youtu.be/cgk_DfAwjEM) | **Grabación audiovisual oficial** (14:42, 1.35x) con timestamps y defensa completa |
 | [`requisitos/`](requisitos/README.md) | **Norma del trabajo** (enunciado, contrato, FAQ, entregables…) |
 | [`memoria.md`](memoria.md) | **Memoria técnica** completa con análisis, modelo, calidad y costes |
+| [`dashboard-kpis.md`](dashboard-kpis.md) | **Cuadro de mando Plotly** 2025 (KPIs/OKR, CSV estático, ruta `/dashboard/`) |
 | [`DESPLIEGUE.md`](DESPLIEGUE.md) | Instrucciones de despliegue Netlify y túnel ngrok permanente |
 | [`entregables-checklist.md`](entregables-checklist.md) | Verificación de entrega frente a rúbrica y criterios de evaluación |
 | [`evidencias/`](evidencias/README.md) | Artefactos, logs y pruebas de validación automatizada |

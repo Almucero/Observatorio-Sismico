@@ -56,3 +56,18 @@ El panel se encuentra publicado y operativo en:
 2. **URL HTTPS del túnel:** Dominio estático dev permanente `https://jasmine-unpainted-oat.ngrok-free.dev` apuntando a `:8000`.
 3. **Frontend (`frontend/public/config.json`):** Configurado con `apiUrl` apuntando al túnel y `localApiUrl` para desarrollo directo en local.
 4. **CORS:** Autorizado en FastAPI para el origen exacto de Netlify y orígenes de desarrollo (`http://localhost:4200` y `http://127.0.0.1:4200`).
+
+---
+
+## C) Cuadro de mando KPI (`/dashboard/`)
+
+Ruta aparte del globo 3D. El HTML y el CSV viven en `frontend/public/` y se publican con el mismo build de Netlify (sin API).
+
+- URL: `https://observatorio-sismico-alvaro.netlify.app/dashboard/`
+- Documentación de KPIs: [`dashboard-kpis.md`](dashboard-kpis.md)
+- Regenerar extracto + HTML (opcional, con Postgres arriba):
+
+```powershell
+python scripts/export_sismos_2025.py
+python scripts/build_dashboard_kpis.py
+```
