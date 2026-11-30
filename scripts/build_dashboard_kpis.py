@@ -166,9 +166,8 @@ PAGE = r"""<!DOCTYPE html>
     color: var(--ink); text-decoration: none; font-weight: 600; font-size: 11.5px; line-height: 1.25;
     transition: border-color .16s ease, background .16s ease, color .16s ease;
   }
-  nav a:hover { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .12); color: #fff; }
-  nav a.primary { color: var(--teal); border-color: rgba(45, 212, 191, .36); background: rgba(45, 212, 191, .09); }
-  nav a.primary:hover { border-color: rgba(45, 212, 191, .65); background: rgba(45, 212, 191, .18); }
+  nav a:hover, nav a:focus-visible { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .14); color: #fff; outline: none; }
+  nav a:active { background: rgba(56, 189, 248, .24); }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
   .kpi {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -250,7 +249,7 @@ PAGE = r"""<!DOCTYPE html>
       <p id="sub"></p>
     </div>
     <nav aria-label="Recursos del observatorio">
-      <a class="primary" href="/">← Observatorio 3D</a>
+      <a href="/">← Observatorio 3D</a>
       <a href="https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb" target="_blank" rel="noopener noreferrer">Cuaderno Colab</a>
       <a href="https://github.com/Almucero/Observatorio-Sismico/blob/main/docs/memoria.md" target="_blank" rel="noopener noreferrer">Memoria</a>
       <a href="https://github.com/Almucero/Observatorio-Sismico" target="_blank" rel="noopener noreferrer">GitHub</a>

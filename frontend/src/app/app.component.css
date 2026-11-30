@@ -229,25 +229,18 @@
   color: var(--muted);
 }
 
-.hub-card.accent {
-  border-color: rgba(45, 212, 191, 0.34);
-  background: rgba(45, 212, 191, 0.1);
-}
-
-.hub-card.accent svg {
-  stroke: #2dd4bf;
-}
-
-.hub-card:hover {
+.hub-card:hover,
+.hub-card:focus-visible {
   border-color: rgba(56, 189, 248, 0.55);
   background: rgba(56, 189, 248, 0.16);
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45);
+  outline: none;
 }
 
-.hub-card.accent:hover {
-  border-color: rgba(45, 212, 191, 0.65);
-  background: rgba(45, 212, 191, 0.18);
+.hub-card:active {
+  transform: translateY(0);
+  background: rgba(56, 189, 248, 0.24);
 }
 
 @media (max-width: 1240px) and (min-width: 901px) {
