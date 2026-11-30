@@ -31,6 +31,8 @@ ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
 ```
 Tu dominio estático permanente es `https://jasmine-unpainted-oat.ngrok-free.dev`. No cambia entre ejecuciones.
 
+> **Nota de seguridad:** El túnel debe apuntar **exclusivamente** a la API FastAPI (`:8000`). Los servicios opcionales (`metabase` en `127.0.0.1:3000` y `jupyter` en `127.0.0.1:8888`) permanecen restringidos a local y no deben exponerse mediante ngrok.
+
 ---
 
 ## B) Netlify (panel Angular público)

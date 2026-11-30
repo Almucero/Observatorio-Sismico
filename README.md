@@ -37,6 +37,8 @@ Para dar respuesta rigurosa a esta cuestión, el sistema combina:
 | **CSV del dashboard** | [`frontend/public/data/sismos-2025-m4.csv`](frontend/public/data/sismos-2025-m4.csv) | Extracto (~18 302 filas) exportado desde PostgreSQL; se publica con Netlify. |
 | **API pública (ngrok)** | [jasmine-unpainted-oat.ngrok-free.dev](https://jasmine-unpainted-oat.ngrok-free.dev) | Túnel seguro HTTPS hacia el servicio FastAPI local (`:8000`). |
 | **Salud de la API (local)** | [http://127.0.0.1:8000/api/salud](http://127.0.0.1:8000/api/salud) | Comprobación de conectividad, última ingesta y estado de fuentes. |
+| **Cuaderno Plotly (Colab / Jupyter)** | [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) | Cuaderno interactivo con panel Plotly conectado en vivo a Supabase/PostgreSQL. Detalle: [`docs/supabase-colab.md`](docs/supabase-colab.md). |
+| **Metabase BI (local opcional)** | [http://127.0.0.1:3000](http://127.0.0.1:3000) | Exploración SQL/visual en vivo sobre PostgreSQL (`--profile bi`). Detalle: [`docs/metabase.md`](docs/metabase.md). |
 
 ---
 
@@ -77,6 +79,8 @@ Terremotos/
     ├── README.md                      <-- Índice general de documentación
     ├── memoria.md                     <-- Memoria técnica completa (10 apartados de rúbrica)
     ├── dashboard-kpis.md              <-- KPIs, OKR y uso del panel Plotly 2025
+    ├── supabase-colab.md              <-- Conexión a Supabase, Colab Plotly y sincronización
+    ├── metabase.md                    <-- Guía de uso, conexión y vistas SQL para Metabase BI
     ├── DESPLIEGUE.md                  <-- Guía paso a paso de Netlify y túnel ngrok
     ├── entregables-checklist.md       <-- Lista de comprobación canónica frente a rúbrica
     ├── USO-SPECKIT.md                 <-- Metodología y trazabilidad con Spec Kit
@@ -105,6 +109,8 @@ Terremotos/
 - **Para reproducir el despliegue en Netlify y ngrok:** Seguir [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 - **Para comprobar las pruebas de aceptación y fallos controlados:** Explorar [`docs/evidencias/README.md`](docs/evidencias/README.md).
 - **Para el cuadro de mando Plotly (KPIs 2025):** Ver [`docs/dashboard-kpis.md`](docs/dashboard-kpis.md) y la ruta pública `/dashboard/`.
+- **Para conectar Google Colab / Jupyter con Supabase y Plotly:** Consultar [`docs/supabase-colab.md`](docs/supabase-colab.md).
+- **Para exploración BI sobre PostgreSQL (Metabase opcional):** Consultar [`docs/metabase.md`](docs/metabase.md).
 
 ---
 
@@ -135,6 +141,8 @@ flowchart LR
 | **API** | Python 3.12 + `FastAPI` | Exposición de endpoints `/api/salud`, `/api/eventos` y `/api/estadisticas`. | Contenedor `api` (`:8000`) |
 | **Túnel** | ngrok Agent | Publicación pública HTTPS segura con certificado gestionado hacia la API local. | Host anfitrión |
 | **Frontend** | Angular 19 + Three.js | Visualización cartográfica 3D (globo terráqueo), widgets interactivos y fallback de resiliencia. | Netlify (SPA pública) |
+| **Metabase** *(opcional)* | `metabase/metabase` + perfil `bi` | Exploración analítica y dashboards en vivo sobre el esquema `bi` de PostgreSQL (`metabase_ro`). | Local (`127.0.0.1:3000`) |
+| **JupyterLab** *(opcional)* | Python 3.12 + `Plotly` (perfil `jupyter`) | Ejecución local en contenedor de [`observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) (mismo cuaderno que Google Colab). | Local (`127.0.0.1:8888`) |
 
 ---
 
@@ -165,9 +173,13 @@ Terremotos/
 │   ├── 01_schema.sql      # Esquema principal (evento_actual, evento_version, cuarentena)
 │   ├── 02_replay_schema.sql # Esquema aislado para reproducción histórica
 │   ├── 03_consulta_fdsn.sql # Control de ingesta histórica
-│   └── 04_fuentes.sql     # Soporte de deduplicación multi-fuente
-├── compose.yaml           # Definición de los 5 servicios Docker Compose
+│   ├── 04_fuentes.sql     # Soporte de deduplicación multi-fuente
+│   └── 05_metabase.sql    # Vistas analíticas de solo lectura (esquema bi) para Metabase
+├── notebooks/             # Cuaderno Jupyter/Colab con panel Plotly en vivo sobre PostgreSQL/Supabase
+├── scripts/               # Export CSV, dashboard KPI y scripts de verificación y mantenimiento
+├── compose.yaml           # Definición de los 5 servicios base + perfiles opcionales bi/jupyter
 ├── Dockerfile             # Imagen reproducible para producer, consumer y api
+├── Dockerfile.jupyter     # Imagen opcional de JupyterLab para ejecutar notebooks en local
 └── .env.example           # Plantilla de variables de entorno sin credenciales
 ```
 
@@ -250,6 +262,29 @@ Para detener el stack al finalizar la jornada:
 docker compose down
 ```
 *(Los datos persisten de forma segura en el volumen de Docker `pgdata`).*
+
+### C. Inteligencia de Negocio opcional con Metabase (`--profile bi`)
+
+Para levantar además **Metabase** sin alterar el arranque estándar de los 5 servicios obligatorios:
+
+```bash
+docker compose --profile bi up -d
+```
+
+- Acceder localmente en **[http://127.0.0.1:3000](http://127.0.0.1:3000)** (nunca exponer por ngrok).
+- El servicio auxiliar `metabase-init` crea automáticamente la base interna `metabase`, el rol de solo lectura `metabase_ro` y las vistas del esquema `bi` ([`sql/05_metabase.sql`](sql/05_metabase.sql)).
+- Documentación técnica de vistas, conexión y arranque: [`docs/metabase.md`](docs/metabase.md).
+
+### D. PostgreSQL en la nube (Supabase) y Cuaderno Plotly (Colab / `--profile jupyter`)
+
+- [`common/db.py`](common/db.py) admite conexión remota con SSL (`DATABASE_URL` y `POSTGRES_SSL=require`) para operar con **Supabase** (*Session Pooler* en puerto `5432`) manteniendo la compatibilidad total con el PostgreSQL local de Docker.
+- El cuaderno [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) conecta directamente con la base de datos desde **Google Colab** o en local mediante el perfil opcional de JupyterLab:
+
+```bash
+docker compose --profile jupyter up --build -d
+```
+
+- Documentación técnica completa: [`docs/supabase-colab.md`](docs/supabase-colab.md).
 
 ---
 

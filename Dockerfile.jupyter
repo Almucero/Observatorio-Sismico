@@ -1,0 +1,21 @@
+FROM python:3.12-slim
+
+WORKDIR /workspace
+
+RUN pip install --no-cache-dir \
+    jupyterlab==4.3.6 \
+    pandas==2.2.3 \
+    plotly==5.24.1 \
+    "psycopg[binary]==3.2.9" \
+    sqlalchemy==2.0.38 \
+    python-dotenv==1.1.1 \
+    nbformat==5.10.4
+
+RUN mkdir -p /root/.jupyter && printf 'import os\nc.IdentityProvider.token = os.environ.get("JUPYTER_TOKEN", "observatorio")\n' > /root/.jupyter/jupyter_server_config.py
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/workspace
+
+EXPOSE 8888
+
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root", "--ServerApp.root_dir=/workspace/notebooks"]

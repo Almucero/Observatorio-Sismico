@@ -3,12 +3,17 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
-import psycopg
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.db import connect as db_connect  # noqa: E402
+
 DEFAULT_OUT = ROOT / "frontend" / "public" / "data" / "sismos-2025-m4.csv"
 
 SQL = """
@@ -35,18 +40,12 @@ COPY (
 """
 
 
-def connect() -> psycopg.Connection:
+def connect():
     load_dotenv(ROOT / ".env")
+    if os.getenv("DATABASE_URL", "").strip():
+        return db_connect()
     host = os.getenv("POSTGRES_HOST", "127.0.0.1")
-    if host == "postgres":
-        host = "127.0.0.1"
-    return psycopg.connect(
-        host=host,
-        port=os.getenv("POSTGRES_PORT", "5432"),
-        dbname=os.getenv("POSTGRES_DB", "observatorio"),
-        user=os.getenv("POSTGRES_USER", "observatorio"),
-        password=os.getenv("POSTGRES_PASSWORD", "cambialo_en_local"),
-    )
+    return db_connect(host_override="127.0.0.1" if host == "postgres" else None)
 
 
 def main() -> None:

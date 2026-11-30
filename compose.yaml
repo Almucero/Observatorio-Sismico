@@ -45,6 +45,7 @@ services:
       - ./sql/02_replay_schema.sql:/docker-entrypoint-initdb.d/02_replay_schema.sql:ro
       - ./sql/03_consulta_fdsn.sql:/docker-entrypoint-initdb.d/03_consulta_fdsn.sql:ro
       - ./sql/04_fuentes.sql:/docker-entrypoint-initdb.d/04_fuentes.sql:ro
+      - ./sql/05_metabase.sql:/docker-entrypoint-initdb.d/05_metabase.sql:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -60,7 +61,9 @@ services:
     env_file: .env
     environment:
       KAFKA_BOOTSTRAP: kafka:19092
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_SSL: ${POSTGRES_SSL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
     depends_on:
       kafka:
         condition: service_healthy
@@ -80,7 +83,9 @@ services:
     env_file: .env
     environment:
       KAFKA_BOOTSTRAP: kafka:19092
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_SSL: ${POSTGRES_SSL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
       PAISES_GEOJSON: /app/data/paises.geojson
     depends_on:
       kafka:
@@ -100,7 +105,9 @@ services:
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     env_file: .env
     environment:
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_SSL: ${POSTGRES_SSL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -114,5 +121,97 @@ services:
       retries: 12
       start_period: 15s
 
+  # Servicios BI opcionales (--profile bi): no alteran los 5 servicios base
+  metabase-init:
+    image: postgres:16-alpine
+    profiles: ["bi"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-observatorio}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-cambialo_en_local}
+      POSTGRES_DB: ${POSTGRES_DB:-observatorio}
+      METABASE_DB: ${METABASE_DB:-metabase}
+      METABASE_RO_USER: ${METABASE_RO_USER:-metabase_ro}
+      METABASE_RO_PASSWORD: ${METABASE_RO_PASSWORD:-cambialo_en_local}
+    volumes:
+      - ./sql/05_metabase.sql:/sql/05_metabase.sql:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        printf '%s\n' \
+          "SELECT format('CREATE DATABASE %I', :'mb_db') WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'mb_db')\gexec" \
+          | psql -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -v mb_db="$$METABASE_DB"
+        printf '%s\n' \
+          "SELECT format('CREATE ROLE %I WITH LOGIN PASSWORD %L', :'ro_user', :'ro_pass') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'ro_user')\gexec" \
+          "SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'ro_user', :'ro_pass') FROM pg_roles WHERE rolname = :'ro_user' AND NOT rolsuper\gexec" \
+          | psql -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -v ro_user="$$METABASE_RO_USER" -v ro_pass="$$METABASE_RO_PASSWORD"
+        psql -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /sql/05_metabase.sql
+        printf '%s\n' \
+          "SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'pg_db', :'ro_user')\gexec" \
+          "SELECT format('GRANT USAGE ON SCHEMA public, replay, bi TO %I', :'ro_user')\gexec" \
+          "SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA public, replay, bi TO %I', :'ro_user')\gexec" \
+          "SELECT format('ALTER DEFAULT PRIVILEGES IN SCHEMA public, replay, bi GRANT SELECT ON TABLES TO %I', :'ro_user')\gexec" \
+          | psql -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -v pg_db="$$POSTGRES_DB" -v ro_user="$$METABASE_RO_USER"
+
+  metabase:
+    image: ${METABASE_IMAGE:-metabase/metabase:v0.64.9}
+    profiles: ["bi"]
+    ports:
+      - "127.0.0.1:${METABASE_PORT:-3000}:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: ${METABASE_DB:-metabase}
+      MB_DB_USER: ${POSTGRES_USER:-observatorio}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-cambialo_en_local}
+      MB_SITE_LOCALE: es
+      JAVA_TIMEZONE: UTC
+      JAVA_OPTS: ${METABASE_JAVA_OPTS:--Xms256m -Xmx1024m}
+    volumes:
+      - metabase_data:/metabase-data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      metabase-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # Cuaderno JupyterLab opcional (--profile jupyter) para ejecutar el panel en local
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    profiles: ["jupyter"]
+    env_file: .env
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-observatorio}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_SSL: ${POSTGRES_SSL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+    ports:
+      - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
+    volumes:
+      - ./notebooks:/workspace/notebooks
+      - ./frontend/public/data:/workspace/frontend/public/data:ro
+      - ./frontend/public/datos:/workspace/frontend/public/datos:ro
+      - ./common:/workspace/common:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  metabase_data:

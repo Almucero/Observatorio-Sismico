@@ -49,4 +49,4 @@ Siguiendo la distinción [OKR vs KPI](https://www.whatmatters.com/resources/diff
 
 ## Relación con el panel 3D
 
-El globo Angular sigue siendo la vista por defecto (`/`). Este cuadro de mando es **análisis histórico batch** del extracto 2025; no sustituye el streaming ni los filtros live de la API.
+El globo Angular sigue siendo la vista por defecto (`/`). Este cuadro de mando es **análisis histórico batch** del extracto 2025; no sustituye el streaming ni los filtros live de la API. Para ejecutar este mismo panel Plotly conectado **en vivo a PostgreSQL/Supabase** desde Google Colab o JupyterLab, consulta [`docs/supabase-colab.md`](supabase-colab.md) (y para exploración BI visual sin código, [`docs/metabase.md`](metabase.md)).
