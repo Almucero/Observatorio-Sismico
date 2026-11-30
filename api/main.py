@@ -41,20 +41,24 @@ def _state_key(source_id: str) -> str:
     return "last_ingestion" if source_id == USGS else f"last_ingestion_{source_id}"
 
 
-def _last_ingestion_ms() -> int | None:
-    with connect() as conn:
-        row = conn.execute(
-            "SELECT valor_ts FROM estado_ingesta WHERE clave = 'last_ingestion'"
-        ).fetchone()
+def _last_ingestion_ms(conn=None) -> int | None:
+    if conn is None:
+        with connect() as c:
+            return _last_ingestion_ms(c)
+    row = conn.execute(
+        "SELECT valor_ts FROM estado_ingesta WHERE clave = 'last_ingestion'"
+    ).fetchone()
     return _ms(row[0]) if row else None
 
 
 # Fuentes que el productor ha consultado alguna vez, con su última consulta correcta,
 # si tienen histórico de 2025 cargado y si entran en la selección pedida
-def _sources_state(selected: str) -> list[dict]:
-    with connect() as conn:
-        ingested = dict(conn.execute("SELECT clave, valor_ts FROM estado_ingesta").fetchall())
-        history = {row[0] for row in conn.execute("SELECT DISTINCT source FROM consulta_fdsn")}
+def _sources_state(selected: str, conn=None) -> list[dict]:
+    if conn is None:
+        with connect() as c:
+            return _sources_state(selected, c)
+    ingested = dict(conn.execute("SELECT clave, valor_ts FROM estado_ingesta").fetchall())
+    history = {row[0] for row in conn.execute("SELECT DISTINCT source FROM consulta_fdsn")}
     return [
         {
             "source": source.id,
@@ -68,6 +72,15 @@ def _sources_state(selected: str) -> list[dict]:
         for source in SOURCES.values()
         if source.id == USGS or ingested.get(_state_key(source.id))
     ]
+
+
+def _metadata_state(selected: str, conn) -> tuple[int | None, list[dict]]:
+    fuentes = _sources_state(selected, conn)
+    last_ingestion = next(
+        (f["last_ingestion"] for f in fuentes if f["source"] == USGS),
+        None,
+    )
+    return last_ingestion, fuentes
 
 
 def _parse_window(start: str | None, end: str | None) -> tuple[datetime, datetime]:
@@ -124,10 +137,11 @@ def salud():
     try:
         with connect() as conn:
             conn.execute("SELECT 1")
+            last_ingestion, fuentes = _metadata_state(ALL_SOURCES, conn)
         return {
             "status": "ok",
-            "last_ingestion": _last_ingestion_ms(),
-            "fuentes": _sources_state(ALL_SOURCES),
+            "last_ingestion": last_ingestion,
+            "fuentes": fuentes,
             "generated": _ms(datetime.now(timezone.utc)),
         }
     except Exception as exc:
@@ -168,8 +182,7 @@ def eventos(
         """
         with connect() as conn:
             rows = conn.execute(sql, params).fetchall()
-        fuentes = _sources_state(source)
-        last_ingestion = _last_ingestion_ms()
+            last_ingestion, fuentes = _metadata_state(source, conn)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"error al consultar: {exc}") from exc
 
@@ -248,17 +261,16 @@ def estadisticas(
         table = _actual_table(mode)
 
         with connect() as conn:
-            total = conn.execute(
-                f"SELECT COUNT(*) FROM {table} e WHERE {where}", params
-            ).fetchone()[0]
-            sin_mag = conn.execute(
-                f"SELECT COUNT(*) FROM {table} e WHERE {where} AND e.mag IS NULL",
-                params,
-            ).fetchone()[0]
-            sin_pais = conn.execute(
-                f"SELECT COUNT(*) FROM {table} e WHERE {where} AND e.country_id IS NULL",
-                params,
-            ).fetchone()[0]
+            total, sin_mag, sin_pais, last_1h = conn.execute(
+                f"""
+                SELECT COUNT(*),
+                       COUNT(*) FILTER (WHERE e.mag IS NULL),
+                       COUNT(*) FILTER (WHERE e.country_id IS NULL),
+                       COUNT(*) FILTER (WHERE e.event_time >= %s)
+                FROM {table} e WHERE {where}
+                """,
+                [end_dt - timedelta(hours=1)] + params,
+            ).fetchone()
 
             # Cada terremoto cuenta en la fuente de la fila que se muestra
             por_fuente = conn.execute(
@@ -349,26 +361,6 @@ def estadisticas(
                 prev_params,
             ).fetchone()[0]
 
-            last_1h = conn.execute(
-                f"""
-                SELECT COUNT(*) FROM {table} e
-                WHERE {where} AND e.event_time >= %s
-                """,
-                params + [end_dt - timedelta(hours=1)],
-            ).fetchone()[0]
-
-            por_dia_raw = conn.execute(
-                f"""
-                SELECT date_trunc('day', e.event_time AT TIME ZONE 'UTC')::date AS dia,
-                       COUNT(*) AS n
-                FROM {table} e
-                WHERE {where}
-                GROUP BY 1
-                ORDER BY 1
-                """,
-                params,
-            ).fetchall()
-
             # Media diaria 2025 con los mismos filtros (denominador = 365, días cero incluidos)
             ref_start = datetime(2025, 1, 1, tzinfo=timezone.utc)
             ref_end = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -379,12 +371,15 @@ def estadisticas(
                 f"SELECT COUNT(*) FROM {table} e WHERE {ref_where}",
                 ref_params,
             ).fetchone()[0]
-        fuentes = _sources_state(source)
-        last_ingestion = _last_ingestion_ms()
+
+            last_ingestion, fuentes = _metadata_state(source, conn)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"error al consultar: {exc}") from exc
 
-    day_counts = {row[0]: row[1] for row in por_dia_raw}
+    day_counts: dict = {}
+    for hora_utc, count in por_hora:
+        day = hora_utc.date()
+        day_counts[day] = day_counts.get(day, 0) + count
     por_dia = []
     cursor = start_dt.astimezone(timezone.utc).date()
     end_date = (end_dt - timedelta(microseconds=1)).astimezone(timezone.utc).date()
