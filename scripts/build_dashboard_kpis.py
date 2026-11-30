@@ -1,14 +1,40 @@
-"""Genera el cuadro de mando 2025 (M≥4) como página estática adaptable."""
+"""Genera el cuadro de mando 2025 (M≥4) desde Supabase como página estática adaptable."""
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
 import pandas as pd
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
-CSV = ROOT / "frontend" / "public" / "data" / "sismos-2025-m4.csv"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from common.db import connect as db_connect  # noqa: E402
+
 OUT = ROOT / "frontend" / "public" / "dashboard" / "index.html"
+
+SQL_2025 = """
+SELECT
+    event_id,
+    event_time,
+    mag,
+    depth_km,
+    longitude,
+    latitude,
+    country_id,
+    pais_nombre,
+    place
+FROM bi.v_sismos_actuales
+WHERE anio_utc = 2025
+  AND fuente = 'usgs'
+  AND mag >= 4
+  AND NOT es_prueba
+ORDER BY event_time
+"""
 
 TARGET_DAILY = 50.0
 TARGET_STRONG = 150
@@ -131,10 +157,18 @@ PAGE = r"""<!DOCTYPE html>
   }
   header h1 { margin: 0; font-size: clamp(14px, 1.5vw, 18px); letter-spacing: .01em; font-weight: 650; }
   header .titles { min-width: 0; flex: 1; }
-  header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; }
-  nav { display: flex; gap: 14px; flex-shrink: 0; }
-  nav a { color: var(--teal); text-decoration: none; font-weight: 650; font-size: 12px; }
-  nav a:hover { text-decoration: underline; }
+  header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+  nav a {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); text-decoration: none; font-weight: 600; font-size: 11.5px; line-height: 1.25;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+  }
+  nav a:hover { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .12); color: #fff; }
+  nav a.primary { color: var(--teal); border-color: rgba(45, 212, 191, .36); background: rgba(45, 212, 191, .09); }
+  nav a.primary:hover { border-color: rgba(45, 212, 191, .65); background: rgba(45, 212, 191, .18); }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
   .kpi {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -187,7 +221,10 @@ PAGE = r"""<!DOCTYPE html>
     .board > .depth { grid-column: 2; grid-row: 3; }
     .board > .events { grid-column: 1 / -1; grid-row: 4; }
     .depth .plot { max-height: none; }
+    header { flex-wrap: wrap; gap: 6px 12px; }
+    header .titles { flex: 1 1 100%; }
     header p { white-space: normal; font-size: 11px; }
+    nav { justify-content: flex-start; }
   }
   @media (max-width: 680px) {
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -200,7 +237,8 @@ PAGE = r"""<!DOCTYPE html>
     .card h2 { font-size: 12px; }
     th, td { font-size: 9px; padding: 0 3px; }
     .events th:nth-child(5), .events td:nth-child(5) { display: none; }
-    nav a { font-size: 11px; }
+    nav { gap: 4px; }
+    nav a { font-size: 10.5px; padding: 3px 8px; }
   }
 </style>
 </head>
@@ -211,9 +249,12 @@ PAGE = r"""<!DOCTYPE html>
       <h1>Observatorio sísmico · 2025</h1>
       <p id="sub"></p>
     </div>
-    <nav>
-      <a href="/">Observatorio 3D</a>
-      <a href="/data/sismos-2025-m4.csv">CSV</a>
+    <nav aria-label="Recursos del observatorio">
+      <a class="primary" href="/">← Observatorio 3D</a>
+      <a href="https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb" target="_blank" rel="noopener noreferrer">Cuaderno Colab</a>
+      <a href="https://github.com/Almucero/Observatorio-Sismico/blob/main/docs/memoria.md" target="_blank" rel="noopener noreferrer">Memoria</a>
+      <a href="https://github.com/Almucero/Observatorio-Sismico" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://youtu.be/cgk_DfAwjEM" target="_blank" rel="noopener noreferrer">Vídeo</a>
     </nav>
   </header>
   <section class="kpis" id="kpis"></section>
@@ -401,22 +442,34 @@ addEventListener("resize", () => {
 """
 
 
+def _connect():
+    load_dotenv(ROOT / ".env")
+    if os.getenv("DATABASE_URL", "").strip():
+        return db_connect()
+    host = os.getenv("POSTGRES_HOST", "127.0.0.1")
+    return db_connect(host_override="127.0.0.1" if host == "postgres" else None)
+
+
 def load() -> pd.DataFrame:
-    df = pd.read_csv(CSV)
-    df["event_time"] = pd.to_datetime(df["event_time"], utc=True, format="ISO8601")
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(SQL_2025)
+        cols = [col.name for col in (cur.description or [])]
+        df = pd.DataFrame(cur.fetchall(), columns=cols)
+    df["event_time"] = pd.to_datetime(df["event_time"], utc=True)
+    df["mag"] = pd.to_numeric(df["mag"], errors="coerce")
+    df["depth_km"] = pd.to_numeric(df["depth_km"], errors="coerce")
     df["mag_band"] = df["mag"].map(mag_band)
     df["depth_band"] = df["depth_km"].map(depth_band)
-    df["country_label"] = df["country_name"].replace("", pd.NA).fillna("Sin país")
+    df["country_label"] = df["pais_nombre"].where(df["country_id"] != "SIN_PAIS", "Sin país")
     return df
 
 
 def main() -> None:
-    if not CSV.exists():
-        raise SystemExit(f"Falta el extracto {CSV}")
-    data = json.dumps(payload(load()), ensure_ascii=False, separators=(",", ":"))
+    df = load()
+    data = json.dumps(payload(df), ensure_ascii=False, separators=(",", ":"))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(PAGE.replace("__DATA__", data), encoding="utf-8")
-    print(f"OK {OUT} bytes={OUT.stat().st_size}")
+    print(f"OK {OUT} filas={len(df)} bytes={OUT.stat().st_size}")
 
 
 if __name__ == "__main__":

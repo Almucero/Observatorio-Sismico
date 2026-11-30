@@ -22,7 +22,7 @@ Topic replay: `terremotos.replay`
 ## Diferencias del evento según la fuente
 
 | Dato | USGS | EMSC | FDSN texto | KAGSR |
-|------|------|------|------------|-------|
+| --- | --- | --- | --- | --- |
 | Tipo | `properties.type` = `earthquake` | `evtype` = `ke`/`fe`/`de` | `EventType` = `earthquake` | (sin tipo; se acepta) |
 | Hora / revisión | `time`, `updated` (ms Unix) | `time`, `lastupdate` (ISO) | `Time` (ISO); sin revisión | `time`, `updated` (ISO UTC) |
 | Profundidad | 3.ª coordenada (km) | `properties.depth` | `Depth/km` | `depth` |

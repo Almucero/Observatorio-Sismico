@@ -1,9 +1,9 @@
 # Quickstart — pruebas apartado 11 (local)
 
-Prerrequisito: `docker compose up --build -d` y API en http://127.0.0.1:8000.
+Prerrequisito: `docker compose up --build -d` y API en <http://127.0.0.1:8000>.
 
 | Prueba | Cómo | Evidencia |
-|--------|------|-----------|
+| --- | --- | --- |
 | Evento nuevo | Logs productor + `GET /api/eventos` | `docs/evidencias/evento-nuevo.md` |
 | Reenvío misma versión | `docker compose exec api python scripts/evidencia_idempotencia.py` | `docs/evidencias/idempotencia.json` |
 | Revisión nueva / vieja | mismo script | idem |

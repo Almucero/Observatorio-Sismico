@@ -3,7 +3,7 @@
 Exportaciones reproducibles de la API y captura del panel interactivo:
 
 | Fichero | Filtros / Contenido |
-|---------|---------------------|
+| --- | --- |
 | `filtro-jun2025-m5.json` | `start=2025-06-01` `end=2025-06-08` `min_mag=5` |
 | `stats-2025-m4.json` | Año 2025 completo, `min_mag=4` (18.302 terremotos USGS; 13.347 en océano) |
 | `panel-netlify.png` | Captura del panel web en vivo: globo terráqueo 3D (Three.js / WebGL), estado del sistema conectado, filtros, estadísticas en tiempo real y listado de eventos recientes |

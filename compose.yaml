@@ -204,7 +204,6 @@ services:
       - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
     volumes:
       - ./notebooks:/workspace/notebooks
-      - ./frontend/public/data:/workspace/frontend/public/data:ro
       - ./frontend/public/datos:/workspace/frontend/public/datos:ro
       - ./common:/workspace/common:ro
     depends_on:

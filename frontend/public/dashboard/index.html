@@ -33,10 +33,18 @@
   }
   header h1 { margin: 0; font-size: clamp(14px, 1.5vw, 18px); letter-spacing: .01em; font-weight: 650; }
   header .titles { min-width: 0; flex: 1; }
-  header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; }
-  nav { display: flex; gap: 14px; flex-shrink: 0; }
-  nav a { color: var(--teal); text-decoration: none; font-weight: 650; font-size: 12px; }
-  nav a:hover { text-decoration: underline; }
+  header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+  nav a {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); text-decoration: none; font-weight: 600; font-size: 11.5px; line-height: 1.25;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+  }
+  nav a:hover { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .12); color: #fff; }
+  nav a.primary { color: var(--teal); border-color: rgba(45, 212, 191, .36); background: rgba(45, 212, 191, .09); }
+  nav a.primary:hover { border-color: rgba(45, 212, 191, .65); background: rgba(45, 212, 191, .18); }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
   .kpi {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -89,7 +97,10 @@
     .board > .depth { grid-column: 2; grid-row: 3; }
     .board > .events { grid-column: 1 / -1; grid-row: 4; }
     .depth .plot { max-height: none; }
+    header { flex-wrap: wrap; gap: 6px 12px; }
+    header .titles { flex: 1 1 100%; }
     header p { white-space: normal; font-size: 11px; }
+    nav { justify-content: flex-start; }
   }
   @media (max-width: 680px) {
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -102,7 +113,8 @@
     .card h2 { font-size: 12px; }
     th, td { font-size: 9px; padding: 0 3px; }
     .events th:nth-child(5), .events td:nth-child(5) { display: none; }
-    nav a { font-size: 11px; }
+    nav { gap: 4px; }
+    nav a { font-size: 10.5px; padding: 3px 8px; }
   }
 </style>
 </head>
@@ -113,9 +125,12 @@
       <h1>Observatorio sísmico · 2025</h1>
       <p id="sub"></p>
     </div>
-    <nav>
-      <a href="/">Observatorio 3D</a>
-      <a href="/data/sismos-2025-m4.csv">CSV</a>
+    <nav aria-label="Recursos del observatorio">
+      <a class="primary" href="/">← Observatorio 3D</a>
+      <a href="https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb" target="_blank" rel="noopener noreferrer">Cuaderno Colab</a>
+      <a href="https://github.com/Almucero/Observatorio-Sismico/blob/main/docs/memoria.md" target="_blank" rel="noopener noreferrer">Memoria</a>
+      <a href="https://github.com/Almucero/Observatorio-Sismico" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://youtu.be/cgk_DfAwjEM" target="_blank" rel="noopener noreferrer">Vídeo</a>
     </nav>
   </header>
   <section class="kpis" id="kpis"></section>

@@ -27,7 +27,7 @@ Pipeline local Docker alineado a `docs/requisitos/ENUNCIADO.md`: USGS → produc
 ## Constitution Check
 
 | Principio | Resultado |
-|---|---|
+| --- | --- |
 | I. Rúbrica/enunciado local | Pasa — `docs/requisitos/` |
 | II. Pipeline Compose | Pasa |
 | III. Contratos/idempotencia | Pasa |

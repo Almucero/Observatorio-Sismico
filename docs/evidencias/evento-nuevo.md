@@ -12,7 +12,7 @@ Fecha UTC de la prueba: 2026-11-15
 ## Resultado observado
 
 | Comprobación | Valor |
-|--------------|-------|
+| --- | --- |
 | Servicios Compose | kafka, postgres, producer, consumer, api = healthy |
 | Ciclo productor | `published=184 skipped=0 total=184` |
 | Filas `evento_actual` | 184 |

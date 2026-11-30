@@ -3,17 +3,19 @@
 ## 1. Repositorio
 
 | Ítem | Estado |
-|------|--------|
+| --- | --- |
 | Código 5 servicios + frontend | OK |
 | Histórico + replay | OK |
 | Compose / Dockerfile / deps / `.env.example` | OK |
 | README reproducible | OK |
-| GitHub | https://github.com/Almucero/observatorio-sismico |
+| GitHub | <https://github.com/Almucero/Observatorio-Sismico> |
+| Supabase (nube) + esquemas/vistas `bi.*` | OK ([`docs/supabase-colab.md`](supabase-colab.md), RLS en `public` y `replay`, vistas `security_invoker`) |
+| Cuaderno Colab / Jupyter + Metabase BI (`--profile bi`/`jupyter`) | OK ([Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) · [`docs/metabase.md`](metabase.md)) |
 
 ## 2. Memoria / rúbrica (nivel Sobresaliente)
 
 | Criterio | Evidencia |
-|----------|-----------|
+| --- | --- |
 | Extracción | Memoria (apartado 1) + histórico FDSN + `consulta_fdsn` |
 | Calidad | Memoria (apartado 3: 6 dimensiones + acciones) + `calidad.json` |
 | Modelado | Memoria (apartado 4) + SQL + índices medidos |
@@ -23,18 +25,18 @@
 ## 3. Panel y defensa
 
 | Ítem | Estado |
-|------|--------|
+| --- | --- |
 | Vídeo de defensa (YouTube) | [youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM) (14:42, 1.35x) |
-| Netlify público | https://observatorio-sismico-alvaro.netlify.app |
-| API ngrok | https://jasmine-unpainted-oat.ngrok-free.dev |
+| Netlify público | <https://observatorio-sismico-alvaro.netlify.app> · [`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/) |
+| API ngrok | <https://jasmine-unpainted-oat.ngrok-free.dev> |
 | Globo 3D + filtros + lista eventos + stats | OK (567 eventos en vivo comprobados) |
-| Túnel down/up | `docs/evidencias/tunel-down-up.md` |
-| Captura | `docs/evidencias/capturas/panel-netlify.png` |
-| Miniatura vídeo | `docs/evidencias/capturas/miniatura-video.jpg` |
+| Túnel down/up | [`docs/evidencias/tunel-down-up.md`](evidencias/tunel-down-up.md) |
+| Captura | [`docs/evidencias/capturas/panel-netlify.png`](evidencias/capturas/panel-netlify.png) |
+| Miniatura vídeo | [`docs/evidencias/capturas/miniatura-video.jpg`](evidencias/capturas/miniatura-video.jpg) |
 
 ## 4. Lista final de comprobación canónica (GUIA-ENTREGABLES, apartado 3.4)
 
-- [x] **Acceso al repositorio:** Público y accesible en https://github.com/Almucero/observatorio-sismico.
+- [x] **Acceso al repositorio:** Público y accesible en <https://github.com/Almucero/Observatorio-Sismico>.
 - [x] **Vídeo de defensa en YouTube:** Grabación oficial completa (14:42, 1.35x) publicada en [youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM) con marcas de tiempo organizadas y justificación de los 5 criterios de la rúbrica.
 - [x] **Arranque limpio:** `README.md` documenta requisitos y arranque reproducible paso a paso.
 - [x] **Cinco servicios obligatorios:** `compose.yaml` define `kafka`, `postgres`, `producer`, `consumer` y `api`.

@@ -5,7 +5,7 @@ Guía corta del **flujo de trabajo**. Los requisitos del producto están en `doc
 ## Piezas
 
 | Ruta | Rol |
-|---|---|
+| --- | --- |
 | `docs/requisitos/` | Enunciado, contrato, FAQ, guía, fuentes (canónico) |
 | `.specify/memory/constitution.md` | Principios MUST |
 | `.cursor/skills/speckit-*` | Skills Spec Kit **adaptadas** al observatorio (ES + gates) |
@@ -16,7 +16,7 @@ Guía corta del **flujo de trabajo**. Los requisitos del producto están en `doc
 
 ## Flujo
 
-En el chat de Cursor, **una skill cada vez**:
+En este repositorio he estructurado el desarrollo en fases secuenciales con Spec Kit:
 
 1. `/speckit-constitution` — solo si cambian principios (v1.1.0 actual).
 2. `/speckit-specify` — qué/porqué (cuadrar con `docs/requisitos/`).
@@ -30,7 +30,7 @@ En el chat de Cursor, **una skill cada vez**:
 
 Camino corto: constitution → specify → plan → tasks → implement → converge.
 
-Features numeradas: `001` = observatorio local; `002` = despliegue. No hace falta `003+` salvo un alcance nuevo claro.
+He numerado las especificaciones por bloque funcional: `001` corresponde al observatorio local y `002` al despliegue público.
 
 ## Reglas Cursor
 
@@ -40,7 +40,7 @@ Features numeradas: `001` = observatorio local; `002` = despliegue. No hace falt
 
 ## Portabilidad
 
-Un clon de **este** repositorio MUST bastar. No hace falta ninguna carpeta externa de aula: su contenido relevante está en `docs/requisitos/`.
+Cualquier clon de **este** repositorio es autosuficiente, ya que el enunciado y las especificaciones base están incluidos en `docs/requisitos/`.
 
 ## Comprobar Spec Kit
 

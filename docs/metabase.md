@@ -9,9 +9,10 @@ Documentación técnica de la integración opcional de **Metabase** dentro del O
 **Metabase** proporciona una capa interna de *Business Intelligence* (BI) sobre **PostgreSQL**, complementando las otras dos interfaces del proyecto:
 
 | Herramienta | Acceso | Fuente de datos | Función |
-|---|---|---|---|
-| **Globo 3D (Angular + Three.js)** | `/` (Netlify o `:4200`) | API FastAPI (`/api/eventos`, `/api/estadisticas`) | Visualización 3D pública en tiempo real y modo resiliencia. |
-| **Cuadro de mando KPI 2025** | `/dashboard/` | CSV estático (`sismos-2025-m4.csv`) | Informe estático anual 2025 (M ≥ 4 USGS) con Plotly. |
+| --- | --- | --- | --- |
+| **Globo 3D (Angular + Three.js)** | [`/`](https://observatorio-sismico-alvaro.netlify.app/) (Netlify o `:4200`) | API FastAPI (`/api/eventos`, `/api/estadisticas`) | Visualización 3D pública en tiempo real y modo resiliencia. |
+| **Cuadro de mando KPI 2025** | [`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/) ([docs](dashboard-kpis.md)) | Supabase (`bi.v_sismos_actuales` → HTML estático) | Informe estático anual 2025 (`M ≥ 4` USGS) con Plotly. |
+| **Cuaderno Analítico (Colab / Jupyter)** | [Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) ([docs](supabase-colab.md)) | Supabase (`bi.*`) | Auditoría en vivo y réplica interactiva del dashboard 2025. |
 | **Metabase BI** | `http://127.0.0.1:3000` (solo local) | PostgreSQL directo (esquemas `bi`, `public` y `replay`) | Exploración SQL/visual ad-hoc, auditoría de calidad y dashboards internos. |
 
 ---
@@ -29,7 +30,7 @@ Para preservar los **5 servicios obligatorios** al ejecutar `docker compose up -
 - **`metabase`** (`metabase/metabase:v0.64.9`, `profiles: ["bi"]`):
   - Expone la interfaz web únicamente en `127.0.0.1:3000`.
   - Persiste su metadata interna en PostgreSQL (`MB_DB_TYPE=postgres`, base `metabase`) y mantiene el volumen `metabase_data:/metabase-data`.
-  - Se configura en español (`MB_SITE_LOCALE=es`), UTC (`JAVA_TIMEZONE=UTC`) y memoria acotada (`-Xms256m -Xmx1024m`).
+  - Lo configuro en español (`MB_SITE_LOCALE=es`), UTC (`JAVA_TIMEZONE=UTC`) y memoria acotada (`-Xms256m -Xmx1024m`).
 
 ---
 
@@ -48,20 +49,20 @@ Acceso web local: **[http://127.0.0.1:3000](http://127.0.0.1:3000)** (si se defi
 Parámetros de conexión a PostgreSQL dentro de la red interna Docker:
 
 | Parámetro | Valor | Notas |
-|---|---|---|
+| --- | --- | --- |
 | **Host** | `postgres` | Nombre del servicio en Docker Compose. |
 | **Puerto** | `5432` | Puerto interno de PostgreSQL. |
 | **Base de datos** | `observatorio` | Base de datos sísmica (distinta de la BD interna `metabase`). |
 | **Usuario** | `metabase_ro` | Rol de solo lectura (`METABASE_RO_USER`). |
 | **Contraseña** | Valor de `METABASE_RO_PASSWORD` | Configurado en `.env`. |
-| **SSL** | Desactivado (red Docker local) | Activar (`require`) si se conecta contra una instancia externa en Supabase. |
+| **SSL** | Desactivado (red Docker local) | Lo activo (`require`) al conectar contra la instancia externa en Supabase. |
 
 ---
 
 ## 4. Vistas analíticas del esquema `bi` ([`sql/05_metabase.sql`](../sql/05_metabase.sql))
 
 | Vista | Descripción |
-|---|---|
+| --- | --- |
 | `bi.v_sismos_actuales` | Eventos vigentes (`evento_actual`) enriquecidos con país resuelto (`pais_nombre`, `continente`, `subregion`), bandas (`banda_magnitud`, `banda_profundidad`), `fuente`, `n_fuentes_extra`, `otras_fuentes`, `retraso_ingesta_min` y flag `es_prueba`. |
 | `bi.v_actividad_horaria` | Agregado horario UTC por fuente, país y banda de magnitud (excluye registros `test-%`). |
 | `bi.v_resumen_paises` | Totales por país (incluyendo `SIN_PAIS` / `Sin país asignado`), ventana de 24h, año 2025, `M ≥ 6` y magnitud máxima. |
@@ -76,4 +77,4 @@ Parámetros de conexión a PostgreSQL dentro de la red interna Docker:
 
 - El puerto `:3000` permanece enlazado únicamente a `127.0.0.1` y no se expone por el túnel ngrok de producción.
 - Ante cambios futuros en el esquema SQL de `public` o `replay`, basta con actualizar [`sql/05_metabase.sql`](../sql/05_metabase.sql) y volver a ejecutar `metabase-init`.
-- Si se conecta contra PostgreSQL gestionado en la nube (por ejemplo, Supabase, ver [`docs/supabase-colab.md`](supabase-colab.md)), la conexión se realiza mediante el *Session Pooler* (`:5432`) con SSL habilitado.
+- Al conectar contra PostgreSQL gestionado en Supabase (ver [`docs/supabase-colab.md`](supabase-colab.md)), realizo la conexión mediante el *Session Pooler* (`:5432`) con SSL habilitado.

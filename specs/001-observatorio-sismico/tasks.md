@@ -4,6 +4,7 @@
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
 
 **Decisions cerradas al generar tareas**:
+
 - Frontend: ya integrado en `frontend/` (no recrear).
 - Histórico: año 2025, ámbito mundial, M≥4, `eventtype=earthquake` (propuesta enunciado).
 - Replay: topic `terremotos.replay` + schema PostgreSQL `replay` (aislado de live).

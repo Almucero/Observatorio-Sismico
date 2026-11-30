@@ -9,7 +9,7 @@ El feed de USGS incluye todos los terremotos que localizan las redes de EE. UU.,
 ## Fuentes añadidas
 
 | Fuente | Cobertura | Formato | Histórico 2025 M≥4 |
-|--------|-----------|--------|--------------------|
+| --- | --- | --- | --- |
 | GeoNet | Nueva Zelanda | FDSN texto | 330 avisos → 158 mostrados |
 | NRCan | Canadá | FDSN texto | 158 → 75 |
 | USP | Brasil (bbox) | FDSN texto | 396 → 47 |
@@ -26,7 +26,7 @@ No se añadieron GEOFON (casi todo ya en USGS/EMSC), INGV/EPOS/SED (redundantes 
 Umbral: ≤16 s y ≤200 km (medido sobre 2025; por debajo de 100 km se perdían avisos lejanos mal situados por redes locales). ISC además unifica boletines repetidos de distintas agencias dentro de su propio catálogo.
 
 | Resultado | Cifra |
-|-----------|-------|
+| --- | --- |
 | Enlaces en `evento_duplicado` | 38 169 |
 | Pares residuales 2025 dentro del umbral | 0 |
 | Distancia media USGS←EMSC | ~11 km |
