@@ -22,6 +22,7 @@ data/postgres/
 .DS_Store
 Thumbs.db
 *.log
+.vscode/
 
 # Spec Kit local (si aparece)
 .specify/feature.json
