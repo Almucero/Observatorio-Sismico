@@ -1,12 +1,12 @@
 # Base de Datos en Supabase y Cuaderno Plotly
 
-En este documento detallo la arquitectura remota que implementé sobre **Supabase** y el funcionamiento del cuaderno analítico **Plotly** ([`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb)).
+Documentación técnica de la persistencia remota en **Supabase** y del cuaderno analítico **Plotly** ([`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb)).
 
 ---
 
 ## 1. Arquitectura remota y entornos de ejecución
 
-Para que el análisis de datos y el histórico de terremotos no dependan de mantener mi equipo encendido las 24 horas, desacoplé PostgreSQL hacia **Supabase** como base de datos principal en la nube (`eu-central-1`, PostgreSQL 17), manteniendo el contenedor `postgres` local de Docker como respaldo.
+El proyecto desacopla PostgreSQL hacia **Supabase** como base de datos principal en la nube (`eu-central-1`, PostgreSQL 17), manteniendo el histórico y el análisis disponibles sin depender de tener el equipo encendido las 24 horas y conservando el contenedor `postgres` local de Docker como respaldo.
 
 | Entorno del cuaderno | Dónde se ejecuta | Base de datos objetivo | Propósito |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ El módulo compartido [`common/db.py`](../common/db.py) soporta ambos modos sin 
 1. **PostgreSQL remoto / Supabase:** Utiliza `DATABASE_URL` junto con `POSTGRES_SSL=require` (aplicado automáticamente cuando el host pertenece a `*.supabase.co` o `*.pooler.supabase.com`).
 2. **Docker local:** Si `DATABASE_URL` no está definida, conecta usando `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD`.
 
-> Utilizo el **Session Pooler (Supavisor en puerto `5432`)** en lugar de la conexión directa (`db.<PROJECT_REF>.supabase.co`) porque ofrece compatibilidad IPv4 y mantiene el estado de sesión y los *prepared statements* de `psycopg` y SQLAlchemy. Si se utilizase el *Transaction Pooler* (`:6543`), `common/db.py` desactiva `prepare_threshold` automáticamente.
+> Se utiliza el **Session Pooler (Supavisor en puerto `5432`)** en lugar de la conexión directa (`db.<PROJECT_REF>.supabase.co`) porque ofrece compatibilidad IPv4 y mantiene el estado de sesión y los *prepared statements* de `psycopg` y SQLAlchemy. Si se utilizase el *Transaction Pooler* (`:6543`), `common/db.py` desactiva `prepare_threshold` automáticamente.
 
 Formato de referencia de `DATABASE_URL`:
 
@@ -42,7 +42,7 @@ postgresql://postgres.<PROJECT_REF>:<PASSWORD>@aws-1-<REGION>.pooler.supabase.co
 
 ## 3. Cuaderno analítico Plotly (`notebooks/observatorio_plotly_colab.ipynb`)
 
-He estructurado el cuaderno de forma compacta en dos bloques para mantener consistencia total con el dashboard web estático:
+El cuaderno está estructurado de forma compacta en dos bloques para mantener consistencia total con el dashboard web estático:
 
 - **Cabecera:** Enlaces directos al [panel 3D en vivo](https://observatorio-sismico-alvaro.netlify.app/), al [dashboard estático `/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/), al repositorio, a la [memoria técnica](memoria.md) y al [vídeo de defensa](https://youtu.be/cgk_DfAwjEM).
 - **Sección 1 (Conexión y auditoría en vivo):** Conecta con Supabase mediante SSL y consulta las vistas operativas `bi.v_salud_fuentes`, `bi.v_calidad_cuarentena` y `bi.v_duplicados_fuentes`.

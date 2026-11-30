@@ -30,7 +30,7 @@ Para preservar los **5 servicios obligatorios** al ejecutar `docker compose up -
 - **`metabase`** (`metabase/metabase:v0.64.9`, `profiles: ["bi"]`):
   - Expone la interfaz web únicamente en `127.0.0.1:3000`.
   - Persiste su metadata interna en PostgreSQL (`MB_DB_TYPE=postgres`, base `metabase`) y mantiene el volumen `metabase_data:/metabase-data`.
-  - Lo configuro en español (`MB_SITE_LOCALE=es`), UTC (`JAVA_TIMEZONE=UTC`) y memoria acotada (`-Xms256m -Xmx1024m`).
+  - Se configura en español (`MB_SITE_LOCALE=es`), UTC (`JAVA_TIMEZONE=UTC`) y memoria acotada (`-Xms256m -Xmx1024m`).
 
 ---
 
@@ -55,7 +55,7 @@ Parámetros de conexión a PostgreSQL dentro de la red interna Docker:
 | **Base de datos** | `observatorio` | Base de datos sísmica (distinta de la BD interna `metabase`). |
 | **Usuario** | `metabase_ro` | Rol de solo lectura (`METABASE_RO_USER`). |
 | **Contraseña** | Valor de `METABASE_RO_PASSWORD` | Configurado en `.env`. |
-| **SSL** | Desactivado (red Docker local) | Lo activo (`require`) al conectar contra la instancia externa en Supabase. |
+| **SSL** | Desactivado (red Docker local) | Activar (`require`) si se conecta contra la instancia externa en Supabase. |
 
 ---
 
@@ -77,4 +77,4 @@ Parámetros de conexión a PostgreSQL dentro de la red interna Docker:
 
 - El puerto `:3000` permanece enlazado únicamente a `127.0.0.1` y no se expone por el túnel ngrok de producción.
 - Ante cambios futuros en el esquema SQL de `public` o `replay`, basta con actualizar [`sql/05_metabase.sql`](../sql/05_metabase.sql) y volver a ejecutar `metabase-init`.
-- Al conectar contra PostgreSQL gestionado en Supabase (ver [`docs/supabase-colab.md`](supabase-colab.md)), realizo la conexión mediante el *Session Pooler* (`:5432`) con SSL habilitado.
+- Si se conecta contra PostgreSQL gestionado en Supabase (ver [`docs/supabase-colab.md`](supabase-colab.md)), la conexión se realiza mediante el *Session Pooler* (`:5432`) con SSL habilitado.

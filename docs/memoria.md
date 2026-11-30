@@ -48,7 +48,7 @@ Conjunto de referencia: `evento_actual` (~18 492 filas tras live + histórico 
 | Validez | Coords fuera de rango → cuarentena | Rechazo con motivo | 1 caso sintético `coordenadas_fuera_de_rango` |
 | Consistencia | Revisón vieja no pisa; unidades UTC/km | Comparar `updated` | `idempotencia.json` |
 | Actualidad | `last_ingestion` + aviso stale en panel | Productor actualiza estado; UI umbral 3× poll | Panel |
-| Exactitud | No contrasto mag física vs sismógrafo | Limitación USGS + mapa 1:110M | Documentado; no inventar “verdad” |
+| Exactitud | No contrastamos mag física vs sismógrafo | Limitación USGS + mapa 1:110M | Documentado; no inventar “verdad” |
 
 Casos sintéticos de prueba (explosion, coords, mag null, océano) están identificados en `docs/evidencias/calidad.json` y **no** se mezclan como sismicidad real en las conclusiones.
 
@@ -148,7 +148,7 @@ Topic `terremotos.replay`, schema `replay`, etiqueta UI `dataMode=replay`.
 7. *Exposición y visualización:* FastAPI consulta PostgreSQL y sirve GeoJSON y estadísticas agregadas a través del túnel ngrok hacia el panel Angular en Netlify, que renderiza los sismos en 3D sobre el globo.
 
 **2. Decisión técnica de diseño propia:**
-> *Semántica At-Least-Once con Idempotencia Transaccional:* Desactivé el autocommit de Kafka (`enable_auto_commit=False`) para confirmar offsets únicamente tras confirmar la persistencia en PostgreSQL. Para tolerar reenvíos sin duplicar conteos ni corromper agregaciones, la base de datos aplica una clave primaria compuesta `(event_id, updated)` con `ON CONFLICT DO NOTHING` en el histórico de versiones y un upsert condicional en `evento_actual`. De este modo obtengo consistencia exacta ante fallos sin requerir transacciones distribuidas XA ni duplicar almacenamiento.
+> *Semántica At-Least-Once con Idempotencia Transaccional:* Se desactivó el autocommit de Kafka (`enable_auto_commit=False`) para confirmar offsets únicamente tras confirmar la persistencia en PostgreSQL. Para tolerar reenvíos sin duplicar conteos ni corromper agregaciones, la base de datos aplica una clave primaria compuesta `(event_id, updated)` con `ON CONFLICT DO NOTHING` en el histórico de versiones y un upsert condicional en `evento_actual`. De este modo se obtiene consistencia exacta ante fallos sin requerir transacciones distribuidas XA ni duplicar almacenamiento.
 
 ## 10. Ampliación: más fuentes (opcional)
 

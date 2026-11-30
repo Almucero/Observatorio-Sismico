@@ -16,7 +16,7 @@ Guía corta del **flujo de trabajo**. Los requisitos del producto están en `doc
 
 ## Flujo
 
-En este repositorio he estructurado el desarrollo en fases secuenciales con Spec Kit:
+Fases secuenciales de trabajo con Spec Kit:
 
 1. `/speckit-constitution` — solo si cambian principios (v1.1.0 actual).
 2. `/speckit-specify` — qué/porqué (cuadrar con `docs/requisitos/`).
@@ -30,7 +30,7 @@ En este repositorio he estructurado el desarrollo en fases secuenciales con Spec
 
 Camino corto: constitution → specify → plan → tasks → implement → converge.
 
-He numerado las especificaciones por bloque funcional: `001` corresponde al observatorio local y `002` al despliegue público.
+Las especificaciones están numeradas por bloque funcional: `001` corresponde al observatorio local y `002` al despliegue público.
 
 ## Reglas Cursor
 

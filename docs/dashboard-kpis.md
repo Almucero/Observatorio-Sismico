@@ -10,7 +10,7 @@ Panel Plotly estático del **Observatorio sísmico**, independiente del globo 3D
 | Observatorio 3D (por defecto) | [observatorio-sismico-alvaro.netlify.app](https://observatorio-sismico-alvaro.netlify.app/) |
 | Cuaderno Colab (equivalente en vivo) | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) |
 
-En producción no dependo de la API, Docker ni el túnel: el HTML estático resultante ya incluye los datos compilados desde Supabase y lo sirvo directamente desde Netlify.
+En producción no requiere API, Docker ni túnel: el HTML estático resultante ya incluye los datos compilados desde Supabase y se sirve directamente desde Netlify.
 
 ## Datos
 

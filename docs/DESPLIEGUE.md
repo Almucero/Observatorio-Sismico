@@ -1,6 +1,6 @@
 # Despliegue en producción (ngrok, Netlify y Dashboard 2025)
 
-En este documento recojo la configuración de despliegue que utilizo para exponer la API local de forma segura con **ngrok**, publicar el panel web en **Netlify** y generar el cuadro de mando estático `/dashboard/` desde **Supabase**.
+Documentación técnica de despliegue para exponer la API local de forma segura con **ngrok**, publicar el panel web en **Netlify** y generar el cuadro de mando estático `/dashboard/` desde **Supabase**.
 
 ## A) Túnel HTTPS hacia la API local (ngrok)
 

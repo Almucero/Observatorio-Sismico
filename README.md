@@ -15,11 +15,11 @@
 
 ## 1. Presentación y Propósito del Proyecto
 
-He construido el **Observatorio de Actividad Sísmica** para responder a la pregunta fundamental del proyecto:
+El **Observatorio de Actividad Sísmica** es una solución integral orientada a responder a la pregunta fundamental del proyecto:
 
 > **¿Dónde se está registrando actividad sísmica en tiempo real y cómo se compara con un periodo histórico equivalente?**
 
-Para dar una respuesta rigurosa, combino cinco piezas:
+Para dar respuesta rigurosa a esta cuestión, el sistema combina cinco piezas:
 
 1. **Extracción continua:** Sondeo automatizado cada 60 segundos del feed de eventos recientes de USGS (ventana móvil de 24 horas).
 2. **Histórico de referencia:** Catálogo completo de 2025 con magnitud $\ge 4$ obtenido de FDSN-WS (18.302 terremotos de USGS y más de 27.000 unificando agencias regionales).
@@ -62,7 +62,7 @@ Para dar una respuesta rigurosa, combino cinco piezas:
 
 ## 4. Mapa de Navegación Documental
 
-He organizado toda la documentación del repositorio de forma estructurada para facilitar la revisión del código y de cada criterio:
+El repositorio cuenta con una documentación estructurada y enlazada para facilitar la revisión del código y de cada criterio:
 
 ```text
 Observatorio-Sismico/
@@ -308,7 +308,7 @@ docker compose --profile bi up -d
 ### D. PostgreSQL en la nube (Supabase) y Cuaderno Plotly (Colab / `--profile jupyter`)
 
 - [`common/db.py`](common/db.py) admite conexión remota con SSL (`DATABASE_URL` y `POSTGRES_SSL=require`) para operar con **Supabase** (*Session Pooler* en puerto `5432`) manteniendo la compatibilidad total con el PostgreSQL local de Docker.
-- En [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)) conecto directamente con la base de datos desde **Google Colab** o en local mediante el perfil opcional de JupyterLab (`http://127.0.0.1:8888`, token `observatorio`):
+- El cuaderno [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)) conecta directamente con la base de datos desde **Google Colab** o en local mediante el perfil opcional de JupyterLab (`http://127.0.0.1:8888`, token `observatorio`):
 
 ```bash
 docker compose --profile jupyter up --build -d
@@ -336,7 +336,7 @@ Para reproducir actividad histórica en tiempo real mediante simulación control
 docker compose run --rm --no-deps producer python -m producer.replay --limit 50 --speed 60
 ```
 
-- **Aislamiento garantizado:** Publico los eventos simulados en el topic `terremotos.replay` y los almaceno en el esquema aislado `replay.*`, etiquetados visiblemente como `REPRODUCCIÓN` en el panel, sin mezclar datos en vivo.
+- **Aislamiento garantizado:** Se publica en el topic `terremotos.replay` y se almacena en el esquema aislado `replay.*`, etiquetado visiblemente como `REPRODUCCIÓN` en el panel, sin mezclar datos en vivo.
 
 ---
 
