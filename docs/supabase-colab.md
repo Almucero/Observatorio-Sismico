@@ -46,7 +46,7 @@ El cuaderno está estructurado de forma compacta en dos bloques para mantener co
 
 - **Cabecera:** Enlaces directos al [panel 3D en vivo](https://observatorio-sismico-alvaro.netlify.app/), al [dashboard estático `/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/), al repositorio, a la [memoria técnica](memoria.md) y al [vídeo de defensa](https://youtu.be/cgk_DfAwjEM).
 - **Sección 1 (Conexión y auditoría en vivo):** Conecta con Supabase mediante SSL y consulta las vistas operativas `bi.v_salud_fuentes`, `bi.v_calidad_cuarentena` y `bi.v_duplicados_fuentes`.
-- **Sección 2 (Cuadro de mando KPI · Catálogo 2025):** En la última celda ejecuta la misma consulta sobre `bi.v_sismos_actuales` que [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) (`anio_utc = 2025`, `fuente = 'usgs'`, `mag >= 4`, `NOT es_prueba`) y dibuja en una sola figura Plotly los 4 KPIs y los 6 paneles equivalentes a [`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/) ([documentación de KPIs](dashboard-kpis.md); para análisis visual con Metabase BI, ver [`docs/metabase.md`](metabase.md) y [`README.md`](../README.md)).
+- **Sección 2 (Cuadro de mando KPI · Catálogo 2025):** En la última celda consulta `bi.v_sismos_actuales` (mismos filtros que [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py)) y pinta el cuadro de mando con **Plotly Python** (`plotly.graph_objects` + `fig.show()`), sin HTML embebido ([documentación de KPIs](dashboard-kpis.md); Metabase BI en [`docs/metabase.md`](metabase.md)).
 
 ---
 
