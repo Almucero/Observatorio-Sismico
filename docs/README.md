@@ -4,7 +4,7 @@
 | --- | --- |
 | [**Observatorio 3D (Netlify)**](https://observatorio-sismico-alvaro.netlify.app/) | Panel web público con globo 3D en vivo, filtros y resiliencia offline |
 | [**Cuadro de mando 2025 (`/dashboard/`)**](https://observatorio-sismico-alvaro.netlify.app/dashboard/) | Dashboard web estático Plotly compilado desde Supabase |
-| [**Cuaderno analítico (Google Colab)**](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno [`observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb) conectado en vivo a Supabase |
+| [**Cuaderno analítico (Google Colab)**](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno Plotly Python en vivo a Supabase (auditoría + cuadro de mando 2025) |
 | [**Vídeo de defensa (YouTube)**](https://youtu.be/cgk_DfAwjEM) | **Grabación audiovisual oficial** (14:42, 1.35x) con timestamps y defensa completa |
 | [`README.md` principal](../README.md) | Guía general, arquitectura y puesta en marcha |
 | [`requisitos/`](requisitos/README.md) | **Norma del trabajo** (enunciado, contrato, FAQ, entregables…) |

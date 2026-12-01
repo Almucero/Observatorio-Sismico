@@ -8,7 +8,7 @@ Panel Plotly estático del **Observatorio sísmico**, independiente del globo 3D
 | --- | --- |
 | Producción (Netlify) | [`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/) |
 | Observatorio 3D (por defecto) | [observatorio-sismico-alvaro.netlify.app](https://observatorio-sismico-alvaro.netlify.app/) |
-| Cuaderno Colab (equivalente en vivo) | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) |
+| Cuaderno Colab (mismos filtros, Plotly Python) | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) |
 
 En producción no requiere API, Docker ni túnel: el HTML estático resultante ya incluye los datos compilados desde Supabase y se sirve directamente desde Netlify.
 
@@ -49,4 +49,6 @@ Siguiendo la distinción [OKR vs KPI](https://www.whatmatters.com/resources/diff
 
 ## Relación con el panel 3D y resto de recursos
 
-El globo Angular sigue siendo la vista por defecto ([`/`](https://observatorio-sismico-alvaro.netlify.app/)). Este cuadro de mando es **análisis histórico batch** del extracto 2025; no sustituye el streaming ni los filtros live de la API. Para ejecutar este mismo panel Plotly conectado **en vivo a PostgreSQL/Supabase** desde Google Colab o JupyterLab, se puede abrir directamente [el cuaderno en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) o consultar [`docs/supabase-colab.md`](supabase-colab.md) (y para exploración BI visual sin código, [`docs/metabase.md`](metabase.md), [`docs/memoria.md`](memoria.md) y el [`README.md` principal](../README.md)).
+El globo Angular sigue siendo la vista por defecto ([`/`](https://observatorio-sismico-alvaro.netlify.app/)). Este cuadro de mando es **análisis histórico batch** del extracto 2025; no sustituye el streaming ni los filtros live de la API.
+
+El cuaderno [`observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb) consulta el **mismo origen y filtros** en vivo contra Supabase, pero pinta el panel con **Plotly Python** (`plotly.graph_objects` + `fig.show()`), no con el HTML/Plotly.js estático de esta ruta. Detalle en [`docs/supabase-colab.md`](supabase-colab.md) ([abrir en Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb); Metabase en [`docs/metabase.md`](metabase.md)).

@@ -35,7 +35,7 @@ Para dar respuesta rigurosa a esta cuestión, el sistema combina cinco piezas:
 | --- | --- | --- |
 | **Observatorio 3D** | [observatorio-sismico-alvaro.netlify.app](https://observatorio-sismico-alvaro.netlify.app) | Panel público en Netlify con globo 3D interactivo, filtros, métricas y respaldo offline mediante Blobs. |
 | **Cuadro de Mando 2025** | [observatorio-sismico-alvaro.netlify.app/dashboard/](https://observatorio-sismico-alvaro.netlify.app/dashboard/) | Dashboard web estático en Plotly generado desde Supabase sobre el catálogo USGS de magnitud ≥ 4. |
-| **Cuaderno Analítico** | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno Python/Plotly conectado en vivo a Supabase con auditoría de fuentes y el cuadro de mando 2025. |
+| **Cuaderno Analítico** | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno Python con Plotly (`graph_objects`) conectado en vivo a Supabase: auditoría de fuentes y cuadro de mando 2025 (mismos filtros que `/dashboard/`). |
 | **Memoria Técnica** | [`docs/memoria.md`](docs/memoria.md) | Documento completo con análisis de calidad, modelado relacional, conclusiones, complejidad y costes. |
 
 ---

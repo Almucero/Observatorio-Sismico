@@ -42,7 +42,7 @@ postgresql://postgres.<PROJECT_REF>:<PASSWORD>@aws-1-<REGION>.pooler.supabase.co
 
 ## 3. Cuaderno analítico Plotly (`notebooks/observatorio_plotly_colab.ipynb`)
 
-El cuaderno está estructurado de forma compacta en dos bloques para mantener consistencia total con el dashboard web estático:
+El cuaderno está estructurado en dos bloques. Comparte origen/filtros con el dashboard web estático; el pintado del cuadro de mando es **Plotly Python** (no el HTML de `/dashboard/`):
 
 - **Cabecera:** Enlaces directos al [panel 3D en vivo](https://observatorio-sismico-alvaro.netlify.app/), al [dashboard estático `/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/), al repositorio, a la [memoria técnica](memoria.md) y al [vídeo de defensa](https://youtu.be/cgk_DfAwjEM).
 - **Sección 1 (Conexión y auditoría en vivo):** Conecta con Supabase mediante SSL y consulta las vistas operativas `bi.v_salud_fuentes`, `bi.v_calidad_cuarentena` y `bi.v_duplicados_fuentes`.

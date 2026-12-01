@@ -12,7 +12,7 @@ Documentación técnica de la integración opcional de **Metabase** dentro del O
 | --- | --- | --- | --- |
 | **Globo 3D (Angular + Three.js)** | [`/`](https://observatorio-sismico-alvaro.netlify.app/) (Netlify o `:4200`) | API FastAPI (`/api/eventos`, `/api/estadisticas`) | Visualización 3D pública en tiempo real y modo resiliencia. |
 | **Cuadro de mando KPI 2025** | [`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/) ([docs](dashboard-kpis.md)) | Supabase (`bi.v_sismos_actuales` → HTML estático) | Informe estático anual 2025 (`M ≥ 4` USGS) con Plotly. |
-| **Cuaderno Analítico (Colab / Jupyter)** | [Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) ([docs](supabase-colab.md)) | Supabase (`bi.*`) | Auditoría en vivo y réplica interactiva del dashboard 2025. |
+| **Cuaderno Analítico (Colab / Jupyter)** | [Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) ([docs](supabase-colab.md)) | Supabase (`bi.*`) | Auditoría en vivo y cuadro de mando 2025 con Plotly Python (mismos filtros que `/dashboard/`). |
 | **Metabase BI** | `http://127.0.0.1:3000` (solo local) | PostgreSQL directo (esquemas `bi`, `public` y `replay`) | Exploración SQL/visual ad-hoc, auditoría de calidad y dashboards internos. |
 
 ---
