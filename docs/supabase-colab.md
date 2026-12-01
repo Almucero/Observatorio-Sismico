@@ -55,8 +55,8 @@ El cuaderno está estructurado en dos bloques. Comparte origen/filtros con el da
 ### En Google Colab
 
 1. Abrir [`notebooks/observatorio_plotly_colab.ipynb`](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb).
-2. Configurar el secreto `DATABASE_URL` en Colab con la URI *Session Pooler* de Supabase.
-3. Ejecutar todas las celdas en orden.
+2. El cuaderno en GitHub incluye **salidas ya generadas** (auditoría + cuadro de mando), así que al abrirlo se ven resultados sin ejecutar nada. No hace falta «Guardar en GitHub» solo para conservar esas vistas.
+3. Para refrescar datos en vivo: configurar el secreto `DATABASE_URL` (URI *Session Pooler* de Supabase) y ejecutar todas las celdas en orden.
 
 ### En local con Docker Compose
 
