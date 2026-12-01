@@ -1,0 +1,13 @@
+# Configuración del comprobador Python (Pyrefly) para desarrollo en IDE.
+# Los servicios se ejecutan dentro de Docker; estas reglas mantienen el IDE sin
+# falsos errores de importación si se abre el repositorio sin .venv local.
+preset = "basic"
+python-version = "3.12"
+project-includes = ["**/*.py*", "**/*.ipynb"]
+project-excludes = ["**/.venv/**", "**/venv/**", "**/node_modules/**"]
+search-path = ["."]
+ignore-missing-imports = ["*"]
+
+[errors]
+missing-import = false
+missing-source-for-stubs = false

@@ -1,0 +1,17 @@
+{
+  "config": {
+    "default": true,
+    "MD013": false
+  },
+  "ignores": [
+    "docs/requisitos/**",
+    ".specify/**",
+    ".cursor/**",
+    "frontend/node_modules/**",
+    "frontend/dist/**",
+    "frontend/.angular/**",
+    ".venv/**",
+    "venv/**",
+    "node_modules/**"
+  ]
+}

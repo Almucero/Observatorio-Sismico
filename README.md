@@ -178,7 +178,7 @@ Observatorio-Sismico/
 │   ├── 03_consulta_fdsn.sql     # Control de ingesta histórica
 │   ├── 04_fuentes.sql           # Soporte de deduplicación multi-fuente
 │   └── 05_metabase.sql          # Vistas analíticas de solo lectura (esquema bi)
-├── notebooks/                   # Cuaderno Colab / Jupyter con panel Plotly conectado a Supabase
+├── notebooks/                   # Cuadernos Colab/Jupyter (observatorio_plotly_colab.ipynb y observatorio_sismico.ipynb)
 ├── scripts/                     # Generador del dashboard KPI 2025 y scripts de verificación
 ├── compose.yaml                 # Definición de los 5 servicios base + perfiles opcionales bi/jupyter
 ├── Dockerfile                   # Imagen reproducible para producer, consumer y api
