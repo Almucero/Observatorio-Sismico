@@ -239,6 +239,11 @@ PAGE = r"""<!DOCTYPE html>
     nav { gap: 4px; }
     nav a { font-size: 10.5px; padding: 3px 8px; }
   }
+  /* El distintivo de Netlify es un iframe fijo que tapa la tabla inferior derecha */
+  #nl-badge-frame,
+  iframe[title="Powered by Netlify"] {
+    display: none !important;
+  }
 </style>
 </head>
 <body>
