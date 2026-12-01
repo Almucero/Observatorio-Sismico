@@ -56,7 +56,7 @@ Casos sintéticos de prueba (explosion, coords, mag null, océano) están identi
 
 - **Conceptual**: Evento (hecho) — tiene Versiones; puede asociarse a País; Ingesta y Cuarentena registran proceso/rechazos.
 - **Lógico**: `evento_actual` (1 fila/evento), `evento_version` (1 fila/`id+updated`), `pais`, `publicado`, `estado_ingesta`, `cuarentena`, `consulta_fdsn`, `evento_duplicado` (aviso de otra fuente → evento principal); schema `replay.*` aislado.
-- **Físico**: `sql/01_schema.sql`, `02_replay_schema.sql`, `03_consulta_fdsn.sql`, `04_fuentes.sql`. Índices en `event_time`, `country_id`, `mag` porque la API filtra por ventana/país/magnitud.
+- **Físico**: `sql/01_schema.sql`, `02_replay_schema.sql`, `03_consulta_fdsn.sql`, `04_fuentes.sql`, `05_metabase.sql` (vistas `bi.*`). Índices en `event_time`, `country_id`, `mag` porque la API filtra por ventana/país/magnitud.
 
 Medición: conteo de un mes con índice **0,167 ms** vs seq scan **1,054 ms** (~18k filas).
 
@@ -131,7 +131,7 @@ Topic `terremotos.replay`, schema `replay`, etiqueta UI `dataMode=replay`.
 - **Base de datos en la nube (Supabase):** PostgreSQL 17 con conexión SSL vía *Session Pooler* (`:5432`), seguridad RLS en `public` y `replay`, y vistas analíticas de solo lectura en `bi.*` (documentado en [`docs/supabase-colab.md`](supabase-colab.md) y [`docs/metabase.md`](metabase.md)).
 - **Cuaderno analítico (Colab / Jupyter):** [`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)), conectado a Supabase con auditoría en vivo y cuadro de mando 2025 en **Plotly Python** (mismos filtros USGS `M≥4` que `/dashboard/`).
 - **API (túnel ngrok):** <https://jasmine-unpainted-oat.ngrok-free.dev>  
-- **Operación en vivo:** `docker compose up -d` + `ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev` (al utilizar el dominio estático reservado, la URL es fija y permanente).  
+- **Operación en vivo:** `docker compose up -d` + `ngrok http 127.0.0.1:8000 --url https://jasmine-unpainted-oat.ngrok-free.dev` (al utilizar el dominio estático reservado, la URL es fija y permanente).  
 - **Captura panel:** `docs/evidencias/capturas/panel-netlify.png`
 - **Resiliencia offline:** Si el túnel o el PC están apagados, el panel marca **Sin respuesta** y muestra la **última lectura buena** guardada en Netlify (función + Blobs del propio sitio; no es un sexto servicio Compose). Cualquier navegador la ve, aunque no haya abierto la web antes.
 

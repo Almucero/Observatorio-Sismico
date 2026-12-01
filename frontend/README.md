@@ -12,15 +12,22 @@ Panel web SPA interactivo desarrollado en **Angular 20** con visualización geoe
 - **Cuadro de mando 2025 ([`/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/)):** Informe web estático generado con Plotly directamente desde **Supabase** (`bi.v_sismos_actuales`) mediante [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) ([documentación KPIs](../docs/dashboard-kpis.md)), disponible sin depender de API ni servidor activo.
 - **Navegación cruzada con otros recursos:** Barra superior centrada con accesos al [cuadro de mando `/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/), [cuaderno en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb), [repositorio y memoria técnica](../README.md) y [vídeo de defensa](https://youtu.be/cgk_DfAwjEM).
 - **Tolerancia a fallos:** Caché compartida en Netlify Blobs (`/api/ultima-lectura`); si el túnel o la API local caen, el panel muestra la última lectura correcta con aviso informativo.
+- **Visualización limpia en Netlify:** Tanto el mapa 3D ([`src/styles.css`](src/styles.css)) como [`public/dashboard/index.html`](public/dashboard/index.html) ocultan mediante CSS el distintivo flotante inyectado por Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para no tapar controles ni tablas inferiores.
 
 ## Puesta en marcha local
 
 ```bash
+cd frontend
 npm ci
 npm start
 ```
 
-Abrir: [http://localhost:4200](http://localhost:4200)
+Abrir: [http://localhost:4200](http://localhost:4200) (y [http://localhost:4200/dashboard/](http://localhost:4200/dashboard/) para el cuadro de mando estático).
+
+## Despliegue en Netlify (`netlify.toml` y `public/_redirects`)
+
+- **Construcción:** [`netlify.toml`](netlify.toml) ejecuta `npm run build` con `NODE_VERSION = "22"` y publica `dist/observatorio/browser` junto con la función serverless [`netlify/functions/ultima-lectura.mjs`](netlify/functions/ultima-lectura.mjs).
+- **Enrutado (`public/_redirects`):** Redirige `/api/ultima-lectura` a la función de Netlify Blobs, `/dashboard` y `/dashboard/` a `/dashboard/index.html`, y el resto (`/*`) al SPA Angular (`/index.html`).
 
 ## Configuración (`public/config.json`)
 

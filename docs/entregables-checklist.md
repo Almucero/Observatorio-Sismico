@@ -40,7 +40,7 @@
 - [x] **Vídeo de defensa en YouTube:** Grabación oficial completa (14:42, 1.35x) publicada en [youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM) con marcas de tiempo organizadas y justificación de los 5 criterios de la rúbrica.
 - [x] **Arranque limpio:** `README.md` documenta requisitos y arranque reproducible paso a paso.
 - [x] **Cinco servicios obligatorios:** `compose.yaml` define `kafka`, `postgres`, `producer`, `consumer` y `api`.
-- [x] **Configuración y dependencias:** `requirements.txt`, `package.json`, `package-lock.json`, `Dockerfile`, `sql/` y `.env.example` incluidos sin credenciales reales.
+- [x] **Configuración y dependencias:** `requirements.txt`, `package.json`, `package-lock.json`, `Dockerfile`, `Dockerfile.jupyter`, `sql/` y `.env.example` incluidos sin credenciales reales.
 - [x] **Campos, unidades y procedencia:** Memoria (apartados 1 y 2) detallan diccionario de datos, ms Unix a UTC, coordenadas y URLs de extracción.
 - [x] **Apartado de calidad:** Memoria (apartado 3) cubre 6 dimensiones con código/consultas, resultados antes/después y decisiones justificadas (`docs/evidencias/calidad.json`).
 - [x] **Modelado y optimización:** Memoria (apartado 4) cubre niveles conceptual, lógico y físico, grano, restricciones y justificación de índices B-Tree.
@@ -54,5 +54,5 @@
 ## Procedimiento defensa
 
 1. `docker compose up -d`  
-2. `ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev`  
+2. `ngrok http 127.0.0.1:8000 --url https://jasmine-unpainted-oat.ngrok-free.dev`  
 3. Abrir el panel Netlify  

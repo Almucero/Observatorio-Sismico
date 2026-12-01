@@ -12,6 +12,7 @@
 | [`dashboard-kpis.md`](dashboard-kpis.md) | **Cuadro de mando Plotly** 2025 (KPIs/OKR generado desde Supabase, ruta `/dashboard/`) |
 | [`supabase-colab.md`](supabase-colab.md) | **Supabase + Google Colab / Jupyter**: BD en la nube, cuaderno Plotly en vivo y sincronización |
 | [`metabase.md`](metabase.md) | **Metabase BI** opcional (`--profile bi`, esquema `bi` de solo lectura y conexión PostgreSQL) |
+| [`contrato-mensaje-kafka.md`](contrato-mensaje-kafka.md) | Esquema JSON de mensajes Kafka (`terremotos.live` y `terremotos.replay`) y mapeo de fuentes |
 | [`DESPLIEGUE.md`](DESPLIEGUE.md) | Instrucciones de despliegue Netlify y túnel ngrok permanente |
 | [`entregables-checklist.md`](entregables-checklist.md) | Verificación de entrega frente a rúbrica y criterios de evaluación |
 | [`evidencias/`](evidencias/README.md) | Artefactos, logs y pruebas de validación automatizada |

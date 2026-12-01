@@ -68,7 +68,8 @@ El repositorio cuenta con una documentación estructurada y enlazada para facili
 Observatorio-Sismico/
 ├── README.md                          <-- Guía general del proyecto
 ├── notebooks/
-│   └── observatorio_plotly_colab.ipynb <-- Cuaderno Colab / Jupyter (Supabase + Plotly)
+│   ├── observatorio_plotly_colab.ipynb <-- Cuaderno Colab / Jupyter (Supabase + Plotly)
+│   └── observatorio_sismico.ipynb     <-- Cuaderno ligero de comprobación en local
 ├── scripts/
 │   └── build_dashboard_kpis.py        <-- Genera frontend/public/dashboard/index.html desde Supabase
 ├── frontend/public/dashboard/
@@ -141,8 +142,8 @@ flowchart LR
 | **API** | Python 3.12 + `FastAPI` | Exposición de `/api/salud`, `/api/eventos` y `/api/estadisticas` con reutilización de conexión por petición. | Contenedor `api` (`127.0.0.1:8000`) |
 | **Túnel** | ngrok Agent | Publicación HTTPS fija (`https://jasmine-unpainted-oat.ngrok-free.dev`) hacia la API local. | Host anfitrión |
 | **Frontend & Dashboard** | Angular 20 + Three.js + Plotly | Globo 3D interactivo (`/`), fallback offline con Netlify Blobs y dashboard estático 2025 (`/dashboard/`) compilado desde Supabase. | Netlify (SPA pública) |
-| **Metabase** *(opcional)* | `metabase/metabase` + perfil `bi` | Exploración analítica y dashboards visuales sobre `bi.*` (`metabase_ro`). | Local (`127.0.0.1:3000`) |
-| **JupyterLab** *(opcional)* | Python 3.12 + `Plotly` (perfil `jupyter`) | Ejecución local en contenedor de [`observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb). | Local (`127.0.0.1:8888`) |
+| **Metabase** *(opcional)* | `metabase/metabase` + perfil `bi` | Exploración analítica y dashboards visuales sobre `bi.*` (`metabase_ro` o Supabase). | Local (`127.0.0.1:${METABASE_PORT:-3000}`) |
+| **JupyterLab** *(opcional)* | Python 3.12 + `Plotly` (perfil `jupyter`) | Ejecución local en contenedor de [`observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) y [`observatorio_sismico.ipynb`](notebooks/observatorio_sismico.ipynb). | Local (`127.0.0.1:${JUPYTER_PORT:-8888}`) |
 
 ---
 
@@ -183,6 +184,8 @@ Observatorio-Sismico/
 ├── compose.yaml                 # Definición de los 5 servicios base + perfiles opcionales bi/jupyter
 ├── Dockerfile                   # Imagen reproducible para producer, consumer y api
 ├── Dockerfile.jupyter           # Imagen opcional de JupyterLab para ejecutar notebooks en local
+├── pyrefly.toml                 # Configuración de comprobación de tipos (omite imports opcionales de Colab/Docker)
+├── .markdownlint-cli2.jsonc     # Reglas de validación Markdown (junto con .markdownlint.json)
 └── .env.example                 # Plantilla de variables de entorno sin credenciales
 ```
 
@@ -218,7 +221,9 @@ cp .env.example .env
 ```
 
 - Por defecto `.env.example` apunta al contenedor `postgres` local.
-- Para conectar todo el pipeline con **Supabase**, añado `POSTGRES_SSL=require` y `DATABASE_URL` con la URI *Session Pooler* (`:5432`), junto con el token en `NGROK_AUTHTOKEN` para el túnel.
+- Para conectar todo el pipeline con **Supabase**, se configuran `POSTGRES_SSL=require` y `DATABASE_URL` con la URI *Session Pooler* (`:5432`), junto con el token en `NGROK_AUTHTOKEN` para el túnel.
+- Si el panel público de Netlify consulta la API mediante ngrok, añadir `https://observatorio-sismico-alvaro.netlify.app` a `CORS_ORIGINS` (la plantilla solo incluye orígenes locales por defecto).
+- Variables opcionales útiles: `COMPOSE_PROFILES=bi,jupyter` para levantar Metabase y JupyterLab automáticamente con `docker compose up -d`, y `METABASE_PORT` / `JUPYTER_PORT` si `:3000` o `:8888` están ocupados en el equipo.
 
 #### 3. Construir y arrancar los 5 servicios Docker Compose
 
@@ -240,10 +245,10 @@ docker compose up --build -d
 
 #### 4. Levantar el túnel HTTPS con ngrok
 
-En una terminal independiente:
+En una terminal independiente (si `winget` instaló una versión inferior a `3.30.0`, ejecutar antes `ngrok update` para evitar `ERR_NGROK_121`; registrar el token en el cliente una vez con `ngrok config add-authtoken <NGROK_AUTHTOKEN>` y en Windows apuntar a `127.0.0.1`):
 
 ```powershell
-ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
+ngrok http 127.0.0.1:8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
 ```
 
 *(Al utilizar el dominio dev estático asignado, la URL `https://jasmine-unpainted-oat.ngrok-free.dev` se mantiene fija sin necesidad de reconfigurar el frontend).*
@@ -260,11 +265,11 @@ ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
   ```
 
   Disponible en [http://localhost:4200](http://localhost:4200).
-- **Regenerar el dashboard estático `/dashboard/` directamente desde Supabase:**
+- **Regenerar el dashboard estático `/dashboard/` desde Supabase (y preparar `.venv` para ejecutar cuadernos en local):**
 
   ```bash
   python -m venv .venv
-  .venv/Scripts/pip install -r requirements.txt pandas
+  .venv/Scripts/python -m pip install -r requirements.txt pandas plotly sqlalchemy nbformat ipykernel
   .venv/Scripts/python scripts/build_dashboard_kpis.py
   ```
 
@@ -272,14 +277,14 @@ ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
 
 ### B. Operación diaria
 
-Una vez configurado inicialmente, reanudo el sistema en tres pasos:
+Una vez configurado inicialmente, el sistema se reanuda en tres pasos (si `COMPOSE_PROFILES=bi,jupyter` está definido en `.env`, `docker compose up -d` levanta también Metabase y JupyterLab):
 
 ```bash
 # 1. Levantar contenedores en segundo plano
 docker compose up -d
 
 # 2. Iniciar el túnel HTTPS (en otra terminal)
-ngrok http 8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
+ngrok http 127.0.0.1:8000 --url https://jasmine-unpainted-oat.ngrok-free.dev
 
 # 3. Abrir el panel en el navegador
 # https://observatorio-sismico-alvaro.netlify.app
@@ -295,26 +300,27 @@ docker compose down
 
 ### C. Inteligencia de Negocio opcional con Metabase (`--profile bi`)
 
-Para levantar **Metabase** sin alterar el arranque estándar de los 5 servicios obligatorios:
+Para levantar **Metabase** sin alterar el arranque estándar de los 5 servicios obligatorios (o incluirlo automáticamente fijando `COMPOSE_PROFILES=bi,jupyter` en `.env`):
 
 ```bash
 docker compose --profile bi up -d
 ```
 
-- Acceso local en **[http://127.0.0.1:3000](http://127.0.0.1:3000)** (restringido a local, sin exposición por ngrok).
-- El servicio auxiliar `metabase-init` crea automáticamente la base interna `metabase`, el rol de solo lectura `metabase_ro` y las vistas del esquema `bi` ([`sql/05_metabase.sql`](sql/05_metabase.sql)).
-- Documentación técnica de vistas, conexión y arranque: [`docs/metabase.md`](docs/metabase.md).
+- Acceso local en **[http://127.0.0.1:3000](http://127.0.0.1:3000)** (configurable con `METABASE_PORT` en `.env`, p. ej. `3001`; restringido a local sin exposición por ngrok).
+- El servicio auxiliar `metabase-init` crea automáticamente la base interna `metabase`, el rol de solo lectura `metabase_ro` y las vistas del esquema `bi` ([`sql/05_metabase.sql`](sql/05_metabase.sql)). En el asistente web puede conectarse tanto **Supabase** (*Session Pooler*, SSL `require`) como el PostgreSQL local de Docker (`postgres`).
+- La configuración inicial y los cuadros guardados en Metabase persisten localmente en el volumen `pgdata` (y `metabase_data`), por lo que al desplegar en un equipo distinto se repite el asistente de bienvenida.
+- Documentación técnica de vistas, conexión y persistencia: [`docs/metabase.md`](docs/metabase.md).
 
-### D. PostgreSQL en la nube (Supabase) y Cuaderno Plotly (Colab / `--profile jupyter`)
+### D. PostgreSQL en la nube (Supabase) y Cuaderno Plotly (Colab / `--profile jupyter` / `.venv`)
 
 - [`common/db.py`](common/db.py) admite conexión remota con SSL (`DATABASE_URL` y `POSTGRES_SSL=require`) para operar con **Supabase** (*Session Pooler* en puerto `5432`) manteniendo la compatibilidad total con el PostgreSQL local de Docker.
-- El cuaderno [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)) conecta directamente con la base de datos desde **Google Colab** o en local mediante el perfil opcional de JupyterLab (`http://127.0.0.1:8888`, token `observatorio`):
+- El cuaderno [`notebooks/observatorio_plotly_colab.ipynb`](notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)) incluye salidas preguardadas visibles sin ejecutar nada y puede actualizarse desde **Google Colab** (con el secreto privado `DATABASE_URL` del propietario o entrada interactiva vía `getpass`), en local directo con `.venv` e `ipykernel`, o mediante el servicio opcional de JupyterLab (**[http://127.0.0.1:8888/lab/tree/observatorio_plotly_colab.ipynb?token=observatorio](http://127.0.0.1:8888/lab/tree/observatorio_plotly_colab.ipynb?token=observatorio)**):
 
 ```bash
 docker compose --profile jupyter up --build -d
 ```
 
-- Documentación técnica completa: [`docs/supabase-colab.md`](docs/supabase-colab.md).
+- El servicio `jupyter` es opcional y no interviene en el pipeline ni en la web pública; sirve únicamente como entorno reproducible para ejecutar cuadernos. Las diferencias en local (`IN_COLAB = False`, `.env`, `2.200` puntos en mapa y tamaño ~5 MB al guardar salidas) se detallan en [`docs/supabase-colab.md`](docs/supabase-colab.md).
 
 ---
 
@@ -394,4 +400,4 @@ Para garantizar una cobertura global equilibrada y corregir el sesgo geográfico
 
 ### 10.4 Licencia del Proyecto
 
-He desarrollado el código fuente, los esquemas SQL y la documentación técnica del **Observatorio de Actividad Sísmica** para el Curso de Especialización en Inteligencia Artificial y Big Data (IABD), bajo los términos de la **[Licencia MIT](https://opensource.org/licenses/MIT)**.
+El código fuente, los esquemas SQL y la documentación técnica del **Observatorio de Actividad Sísmica** han sido desarrollados para el Curso de Especialización en Inteligencia Artificial y Big Data (IABD), bajo los términos de la **[Licencia MIT](https://opensource.org/licenses/MIT)**.

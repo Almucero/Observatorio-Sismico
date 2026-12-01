@@ -16,11 +16,13 @@ En producción no requiere API, Docker ni túnel: el HTML estático resultante y
 
 - **Origen único:** Vista analítica [`bi.v_sismos_actuales`](../sql/05_metabase.sql) en **Supabase / PostgreSQL** (`anio_utc = 2025`, `fuente = 'usgs'`, `mag >= 4`, `NOT es_prueba`), exactamente el mismo origen y filtro que utiliza el cuaderno de Google Colab.
 - **Compilación a HTML estático:** [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) consulta directamente Supabase mediante [`common/db.py`](../common/db.py) (sin archivos CSV intermedios) y genera [`frontend/public/dashboard/index.html`](../frontend/public/dashboard/index.html).
-- **Regenerar el dashboard** (con `.venv` y `DATABASE_URL` o Postgres local):
+- **Regenerar el dashboard** (requiere `requirements.txt` y `pandas` en `.venv`, más `DATABASE_URL` o `POSTGRES_*` en `.env`; si `POSTGRES_HOST=postgres`, el script lo redirige automáticamente a `127.0.0.1` en local):
 
 ```bash
-python scripts/build_dashboard_kpis.py
+.venv/Scripts/python scripts/build_dashboard_kpis.py
 ```
+
+Tras regenerar [`frontend/public/dashboard/index.html`](../frontend/public/dashboard/index.html), es necesario confirmar y subir el cambio (`git commit` y `git push`) para que Netlify publique la versión actualizada en `/dashboard/`.
 
 ## Objetivo del panel (OKR → KPI)
 
@@ -29,23 +31,25 @@ Siguiendo la distinción [OKR vs KPI](https://www.whatmatters.com/resources/diff
 | Nivel | Definición en este proyecto |
 | --- | --- |
 | **Objetivo (O)** | Entender la sismicidad global 2025 (M≥4 USGS) y la calidad del enriquecimiento geográfico del observatorio. |
-| **KR / KPI** | Métricas cuantificables con referencia (objetivo o umbral) visibles en la primera fila del dashboard. |
+| **KR / KPI** | Métricas cuantificables con referencia (objetivo o umbral) visibles en la cabecera y primera fila del dashboard. |
 
-### KPIs mostrados
+### Indicadores mostrados
 
-| KPI | Qué mide | Contexto / referencia | Tipo |
+La fila superior presenta **4 tarjetas KPI** principales y el subtítulo de cabecera resume el total del catálogo junto con la **cobertura geográfica por país**:
+
+| Indicador | Qué mide | Contexto / referencia | Tipo |
 | --- | --- | --- | --- |
-| Terremotos 2025 | Volumen del catálogo filtrado | Año completo USGS M≥4 | Lagging / estratégico |
-| Media diaria | Ritmo de sismicidad | Objetivo **50**/día (≈18302/365) | Operacional |
-| Máxima magnitud | Evento extremo del año | Valor absoluto | Lagging |
-| Fuertes M≥6 | Eventos de alto impacto | Referencia operativa **150**/año | Operacional |
-| Cobertura país % | Enriquecimiento PIP | % con `country_id` distinto de vacío/`SIN_PAIS` (nota: el mar cuenta como «sin país») | Calidad / funcional |
+| **Terremotos** | Volumen del catálogo filtrado | Año completo USGS M≥4 (tarjeta KPI) | Lagging / estratégico |
+| **Media diaria** | Ritmo de sismicidad | Objetivo **50**/día (≈18302/365, tarjeta KPI) | Operacional |
+| **Máxima mag.** | Evento extremo del año | Valor absoluto (tarjeta KPI) | Lagging |
+| **Fuertes M≥6** | Eventos de alto impacto | Referencia operativa **150**/año (tarjeta KPI) | Operacional |
+| **Cobertura país %** | Enriquecimiento PIP | % con `country_id` distinto de vacío/`SIN_PAIS` en el subtítulo (el mar cuenta como «sin país») | Calidad / funcional |
 
 ## Diseño
 
-- Layout tipo sesión 10 (Big Data): fila de indicadores + gráficos + detalle/tabla ([sesión 10](https://juanarrow.github.io/BigData/_sources/sesiones/sesion-10.md)).
-- Estética oscura inspirada en dashboards tipo Tableau (KPIs arriba, mapa y rankings, tipografía clara, poco ruido visual).
-- Generación: Plotly `make_subplots` → HTML estático con Plotly.js por CDN.
+- Layout tipo sesión 10 (Big Data): barra de navegación (`← Observatorio 3D`, Colab, Memoria, GitHub, Vídeo), fila de 4 KPIs, cuadrícula de 5 gráficas + tabla de top 6 eventos ([sesión 10](https://juanarrow.github.io/BigData/_sources/sesiones/sesion-10.md)).
+- Estética oscura adaptable (`@media` para escritorio, tablet y móvil) inspirada en dashboards tipo Tableau, sin solapamientos ni ruido visual; incluye ocultación CSS del distintivo flotante de Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para dejar libre la tabla inferior derecha (`Mayores magnitudes`).
+- Generación: [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) incrusta el payload JSON preagregado (incluyendo muestra geográfica de hasta 2.200 epicentros) y el cliente dibuja 5 paneles independientes con **Plotly.js `2.35.2` por CDN (`Plotly.newPlot`)**.
 
 ## Relación con el panel 3D y resto de recursos
 

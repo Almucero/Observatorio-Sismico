@@ -12,8 +12,9 @@ El proyecto desacopla PostgreSQL hacia **Supabase** como base de datos principal
 | --- | --- | --- | --- |
 | **Google Colab** | Nube de Google | **Supabase** (*Session Pooler*, puerto `5432`, SSL `require`) | Análisis interactivo y consulta de vistas `bi.*` sin infraestructura local activa. |
 | **JupyterLab (`--profile jupyter`)** | Contenedor Docker local | **Supabase** (o PostgreSQL local según `.env`) | Ejecución reproducible dentro de [`compose.yaml`](../compose.yaml). |
+| **Local (`.venv` / IDE)** | Equipo anfitrión con `ipykernel` | **Supabase** (o `127.0.0.1:5432` según `.env`) | Ejecución directa desde editor sin levantar el contenedor `jupyter`. |
 
-Ambos entornos utilizan el mismo cuaderno: [`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb).
+Todos los entornos emplean el cuaderno principal [`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb); adicionalmente, [`notebooks/observatorio_sismico.ipynb`](../notebooks/observatorio_sismico.ipynb) sirve como cuaderno ligero de verificación en local.
 
 ---
 
@@ -50,21 +51,45 @@ El cuaderno está estructurado en dos bloques. Comparte origen/filtros con el da
 
 ---
 
-## 4. Arranque en Google Colab y en Docker (`--profile jupyter`)
+## 4. Arranque en Google Colab y en local (`--profile jupyter` / `.venv`)
 
 ### En Google Colab
 
 1. Abrir [`notebooks/observatorio_plotly_colab.ipynb`](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb).
-2. El cuaderno en GitHub incluye **salidas ya generadas** (auditoría + cuadro de mando), así que al abrirlo se ven resultados sin ejecutar nada. No hace falta «Guardar en GitHub» solo para conservar esas vistas.
-3. Para refrescar datos en vivo: configurar el secreto `DATABASE_URL` (URI *Session Pooler* de Supabase) y ejecutar todas las celdas en orden.
+2. **Salidas preguardadas:** el cuaderno en GitHub incluye resultados ya generados (auditoría + cuadro de mando), por lo que cualquier visitante puede ver KPI, tablas y gráficas sin ejecutar celdas ni disponer de credenciales. No hace falta «Guardar en GitHub» para conservar esas vistas.
+3. **Secretos de Colab y usuarios terceros:** los secretos (`google.colab.userdata`) son privados por cuenta de Google y no viajan con el enlace compartido ni con el archivo `.ipynb`. Quien ejecute el cuaderno desde otra cuenta sin `DATABASE_URL` en sus secretos recibe un aviso interactivo (`getpass`) para introducir manualmente la URI de conexión; solo si configura `DATABASE_URL` en sus propios secretos de Colab se omite esa petición.
 
-### En local con Docker Compose
+### En local con Docker Compose (`--profile jupyter`)
 
-El servicio `jupyter` se define en [`compose.yaml`](../compose.yaml) con [`Dockerfile.jupyter`](../Dockerfile.jupyter) bajo el perfil opcional `jupyter`, manteniendo los 5 servicios obligatorios en el arranque estándar:
+El servicio `jupyter` se define en [`compose.yaml`](../compose.yaml) con [`Dockerfile.jupyter`](../Dockerfile.jupyter) bajo el perfil opcional `jupyter`, manteniendo los 5 servicios obligatorios en el arranque estándar (o incluido automáticamente si se define `COMPOSE_PROFILES=bi,jupyter` en `.env`):
 
 ```bash
 docker compose --profile jupyter up --build -d
 ```
 
-- Acceso local en **[http://127.0.0.1:8888](http://127.0.0.1:8888)** (token configurado en `JUPYTER_TOKEN` dentro de `.env`, por defecto `observatorio`).
-- Este puerto permanece restringido a `127.0.0.1` y no se publica por ngrok.
+- Acceso directo al cuaderno: **[http://127.0.0.1:8888/lab/tree/observatorio_plotly_colab.ipynb?token=observatorio](http://127.0.0.1:8888/lab/tree/observatorio_plotly_colab.ipynb?token=observatorio)** (raíz de JupyterLab en **[http://127.0.0.1:8888](http://127.0.0.1:8888)** con el valor de `JUPYTER_TOKEN`, por defecto `observatorio`).
+- Puerto configurable mediante `JUPYTER_PORT` en `.env`, restringido a `127.0.0.1` y sin exposición por ngrok.
+- El contenedor monta `./notebooks`, `./common` y `./frontend/public/datos` desde el repositorio para operar sobre los archivos locales sin reconstruir la imagen en cada cambio.
+- **Uso dentro del stack:** ni el pipeline Kafka (`producer`/`consumer`), ni la API FastAPI, ni la SPA en Netlify ni `/dashboard/` dependen del servicio `jupyter`; este contenedor aporta únicamente un entorno reproducible para ejecutar los cuadernos sin configurar Python localmente.
+
+### En local directo con `.venv` e IDE
+
+Como alternativa al contenedor `jupyter`, el cuaderno se ejecuta directamente sobre el entorno virtual del proyecto en VS Code, Cursor o Antigravity:
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt pandas plotly sqlalchemy nbformat ipykernel
+```
+
+Después de instalar los paquetes, basta con seleccionar el intérprete `.venv` como kernel del cuaderno en el IDE.
+
+### Diferencias al ejecutar en local (`IN_COLAB = False`)
+
+| Aspecto | En Google Colab (`IN_COLAB = True`) | En local (`--profile jupyter` o `.venv`) |
+| --- | --- | --- |
+| **Resolución de credenciales** | Lee el secreto privado `DATABASE_URL` en `userdata` y recurre a `getpass` si no existe. | Carga `.env` mediante `python-dotenv` y prioriza `DATABASE_URL`, con respaldo en `POSTGRES_*`. |
+| **Host PostgreSQL local** | Requiere URI remota accesible desde Internet (Supabase). | Dentro de Docker usa `POSTGRES_HOST=postgres`; en `.venv` sin `DATABASE_URL` requiere `127.0.0.1`. |
+| **Muestreo del mapa** | Limita los puntos geográficos a un máximo de `900`. | Amplía el muestreo del mapa hasta `2.200` eventos. |
+| **Renderizador y tamaño al guardar** | Widget HTML interactivo embebido en Colab. | Renderizador local de Plotly; guardar el `.ipynb` tras ejecutar incrusta ~5 MB de HTML, por lo que conviene no subir ejecuciones locales redundantes a Git. |
+
+Además, [`pyrefly.toml`](../pyrefly.toml) desactiva avisos de importación para dependencias opcionales de cuadernos/Docker y `.gitignore` excluye `.ipynb_checkpoints/` para evitar archivos temporales en el repositorio.
