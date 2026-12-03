@@ -39,17 +39,17 @@ La fila superior presenta **4 tarjetas KPI** principales y el subtítulo de cabe
 
 | Indicador | Qué mide | Contexto / referencia | Tipo |
 | --- | --- | --- | --- |
-| **Terremotos** | Volumen del catálogo filtrado | Año completo USGS M≥4 (tarjeta KPI) | Lagging / estratégico |
-| **Media diaria** | Ritmo de sismicidad | Objetivo **50**/día (≈18302/365, tarjeta KPI) | Operacional |
-| **Máxima mag.** | Evento extremo del año | Valor absoluto (tarjeta KPI) | Lagging |
-| **Fuertes M≥6** | Eventos de alto impacto | Referencia operativa **150**/año (tarjeta KPI) | Operacional |
-| **Cobertura país %** | Enriquecimiento PIP | % con `country_id` distinto de vacío/`SIN_PAIS` en el subtítulo (el mar cuenta como «sin país») | Calidad / funcional |
+| **Terremotos** | Volumen del catálogo filtrado | % tierra / % sobre el total anual y ritmo mensual (tarjeta KPI) | Lagging / estratégico |
+| **Media diaria** | Ritmo de sismicidad | Objetivo **50**/día o % frente al ritmo global `50,14/d` (tarjeta KPI) | Operacional |
+| **Máxima mag.** | Evento extremo del filtro | Diferencia `+Δ` frente a la magnitud media de la selección (tarjeta KPI) | Lagging |
+| **Fuertes M≥6** | Eventos de alto impacto | Referencia operativa **150**/año (ajustada por trimestre, tarjeta KPI) | Operacional |
+| **Cobertura país %** | Enriquecimiento PIP | % con `country_id` terrestre vs **`En el mar`** mostrado en el subtítulo | Calidad / funcional |
 
 ## Diseño
 
-- Layout tipo sesión 10 (Big Data): barra de navegación (`← Observatorio 3D`, Colab, Memoria, GitHub, Vídeo), fila de 4 KPIs, cuadrícula de 5 gráficas + tabla de top 6 eventos ([sesión 10](https://juanarrow.github.io/BigData/_sources/sesiones/sesion-10.md)).
-- Estética oscura adaptable (`@media` para escritorio, tablet y móvil) inspirada en dashboards tipo Tableau, sin solapamientos ni ruido visual; incluye ocultación CSS del distintivo flotante de Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para dejar libre la tabla inferior derecha (`Mayores magnitudes`).
-- Generación: [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) incrusta el payload JSON preagregado (incluyendo muestra geográfica de hasta 2.200 epicentros) y el cliente dibuja 5 paneles independientes con **Plotly.js `2.35.2` por CDN (`Plotly.newPlot`)**.
+- Layout tipo sesión 10 (Big Data): cabecera con selectores interactivos (**Periodo**, **Magnitud**, **Ámbito / País**) y barra de navegación (`← Observatorio 3D`, Colab, Memoria, GitHub, Vídeo), fila de 4 KPIs, cuadrícula de 5 gráficas + tabla de top 6 eventos ([sesión 10](https://juanarrow.github.io/BigData/_sources/sesiones/sesion-10.md)).
+- Estética oscura adaptable (`@media` para escritorio, tablet y móvil) con paleta semántica de 4 colores (`#38bdf8`, `#2dd4bf`, `#fbbf24`, `#fb7185`), escalas desde cero en todas las barras (incluyendo `Profundidad` en tramos `< 70 km`, `70–300 km`, `≥ 300 km`), tooltips detallados en el mapa (lugar, fecha UTC, magnitud, profundidad y ámbito) y ocultación CSS del distintivo flotante de Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para dejar libre la tabla inferior derecha (`Mayores magnitudes`).
+- Generación: [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) empaqueta las `18.302` filas compactas en JSON (`labels`, `topCountries`, `rows`) y el cliente calcula agregados/muestreos de mapa (hasta `2.200` puntos) y dibuja los 5 paneles con **Plotly.js `2.35.2` por CDN (`Plotly.react`)** al instante al cambiar cualquier filtro.
 
 ## Relación con el panel 3D y resto de recursos
 

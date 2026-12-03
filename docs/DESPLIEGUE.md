@@ -41,7 +41,7 @@ Resumen de la configuración aplicada:
 
 ## C) Cuadro de mando KPI (`/dashboard/`)
 
-Ruta estática publicada junto al mismo build de Netlify en <https://observatorio-sismico-alvaro.netlify.app/dashboard/>, compilada directamente desde **Supabase (`bi.v_sismos_actuales`)** mediante [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) y renderizada con **Plotly.js `2.35.2` (CDN)** sin depender de CSV intermedios ni de API en ejecución. Tanto `/dashboard/` como el globo 3D ocultan el distintivo flotante de Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para no tapar la tabla inferior derecha ni los controles.
+Ruta estática publicada junto al mismo build de Netlify en <https://observatorio-sismico-alvaro.netlify.app/dashboard/>, compilada directamente desde **Supabase (`bi.v_sismos_actuales`)** mediante [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py) y renderizada con **Plotly.js `2.35.2` (CDN)** con filtros interactivos en cliente (**Periodo**, **Magnitud**, **Ámbito / País**), alineada visualmente con el cuaderno Colab y sin depender de API en ejecución. Tanto `/dashboard/` como el globo 3D ocultan el distintivo flotante de Netlify (`#nl-badge-frame`, `iframe[title="Powered by Netlify"]`) para no tapar la tabla inferior derecha ni los controles.
 
 - Documentación de KPIs y cuadro de mando: [`dashboard-kpis.md`](dashboard-kpis.md)
 - Persistencia en Supabase y cuaderno interactivo: [`supabase-colab.md`](supabase-colab.md) · [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)

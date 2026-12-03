@@ -62,63 +62,47 @@ def depth_band(depth: float | None) -> str:
 
 
 def payload(df: pd.DataFrame) -> dict:
-    total = int(len(df))
-    daily = total / 365
-    sin_pais = int(
-        ((df["country_id"].isna()) | (df["country_id"] == "") | (df["country_id"] == "SIN_PAIS")).sum()
-    )
-    strong = int((df["mag"] >= 6).sum())
-    monthly = df.groupby(df["event_time"].dt.month).size()
-    mag_counts = df["mag_band"].value_counts().reindex(["4–5", "5–6", "6–7", "≥ 7"], fill_value=0)
-    depth = df["depth_band"].value_counts().reindex(
-        ["< 70 km", "70–300 km", "≥ 300 km", "Sin dato"], fill_value=0
-    )
+    """Empaqueta el catálogo 2025 en filas compactas para filtrado y renderizado cliente."""
+    countries_list = sorted(df.loc[df["country_label"] != "En el mar", "country_label"].unique().tolist())
     short = {"Papúa Nueva Guinea": "P. N. Guinea"}
-    countries = (
-        df.loc[df["country_label"] != "Sin país"]
+    labels = ["En el mar", *[short.get(c, c) for c in countries_list]]
+    idx_map = {"En el mar": 0, **{c: i + 1 for i, c in enumerate(countries_list)}}
+    top5 = (
+        df.loc[df["country_label"] != "En el mar"]
         .groupby("country_label")
         .size()
-        .sort_values(ascending=False)
-        .head(8)
-        .rename(index=short)
+        .nlargest(5)
+        .index.tolist()
     )
-    top = df.nlargest(6, "mag")
-    sample = df.sample(n=min(2200, len(df)), random_state=7)
+    depth_idx_map = {"< 70 km": 0, "70–300 km": 1, "≥ 300 km": 2}
+    # Cada fila: [mes(1-12), mag, depth|None, lon, lat, cIdx, dIdx, fechaUTC, place]
+    rows = [
+        [
+            int(t.month),
+            round(float(m), 1),
+            None if pd.isna(d) else round(float(d)),
+            round(float(lo), 2),
+            round(float(la), 2),
+            idx_map.get(str(cl), 0),
+            depth_idx_map.get(str(db), -1),
+            t.strftime("%Y-%m-%d"),
+            str(p or "")[:48],
+        ]
+        for t, m, d, lo, la, cl, db, p in zip(
+            df["event_time"],
+            df["mag"],
+            df["depth_km"],
+            df["longitude"],
+            df["latitude"],
+            df["country_label"],
+            df["depth_band"],
+            df["place"],
+        )
+    ]
     return {
-        "total": total,
-        "daily": round(daily, 2),
-        "dailyPct": round((daily / TARGET_DAILY - 1) * 100, 1),
-        "maxMag": round(float(df["mag"].max()), 1),
-        "strong": strong,
-        "strongDelta": strong - TARGET_STRONG,
-        "coverage": round(100 * (total - sin_pais) / total, 1),
-        "withCountry": total - sin_pais,
-        "targetMonth": round(TARGET_DAILY * 30.44),
-        "months": {"x": MONTHS, "y": [int(monthly.get(i, 0)) for i in range(1, 13)]},
-        "mags": {"x": list(mag_counts.index), "y": [int(v) for v in mag_counts.values]},
-        "depth": {
-        "labels": [k for k, v in depth.items() if int(v) > 0],
-        "values": [int(v) for v in depth.values if int(v) > 0],
-    },
-        "countries": {"y": list(countries.index[::-1]), "x": [int(v) for v in countries.values[::-1]]},
-        "map": {
-            "lon": [round(float(v), 2) for v in sample["longitude"]],
-            "lat": [round(float(v), 2) for v in sample["latitude"]],
-            "mag": [round(float(v), 1) for v in sample["mag"]],
-            "text": sample["place"].fillna("").astype(str).str.slice(0, 48).tolist(),
-        },
-        "events": [
-            {
-                "fecha": t.strftime("%Y-%m-%d"),
-                "mag": f"{m:.1f}",
-                "depth": "—" if pd.isna(d) else f"{d:.0f}",
-                "place": str(p)[:48],
-                "country": "Sin país" if str(c).startswith("Sin país") else str(c),
-            }
-            for t, m, d, p, c in zip(
-                top["event_time"], top["mag"], top["depth_km"], top["place"], top["country_label"]
-            )
-        ],
+        "labels": labels,
+        "topCountries": [short.get(c, c) for c in top5],
+        "rows": rows,
     }
 
 
@@ -146,19 +130,31 @@ PAGE = r"""<!DOCTYPE html>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
     font: 13px/1.3 "Segoe UI", system-ui, sans-serif; }
   .app {
+    width: 100%;
     height: 100dvh;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     gap: var(--gap);
     padding: var(--gap) clamp(8px, 1.1vw, 16px);
   }
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-width: 0;
   }
   header h1 { margin: 0; font-size: clamp(14px, 1.5vw, 18px); letter-spacing: .01em; font-weight: 650; }
-  header .titles { min-width: 0; flex: 1; }
+  header .titles { min-width: 0; flex: 1 1 360px; }
   header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; }
+  .filters select {
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, .28); background: var(--card);
+    color: var(--ink); font: 600 11.5px/1.25 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer; outline: none; transition: border-color .16s ease, background .16s ease;
+  }
+  .filters select:hover, .filters select:focus-visible { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .12); }
+  .filters select option { background: #101826; color: #e8eef8; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 100%; }
   nav a {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 10px; border-radius: 999px;
@@ -168,7 +164,7 @@ PAGE = r"""<!DOCTYPE html>
   }
   nav a:hover, nav a:focus-visible { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .14); color: #fff; outline: none; }
   nav a:active { background: rgba(56, 189, 248, .24); }
-  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+  .kpis { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
   .kpi {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
     padding: 8px 12px 7px; min-width: 0;
@@ -180,26 +176,26 @@ PAGE = r"""<!DOCTYPE html>
   .kpi .down { color: var(--coral); }
   .kpi.amber strong { color: var(--amber); }
   .board {
-    min-height: 0;
+    min-width: 0; min-height: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: .72fr 1.7fr .7fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: .68fr 1.62fr .78fr;
     gap: var(--gap);
   }
   .card {
-    min-width: 0; min-height: 0;
+    min-width: 0; min-height: 0; overflow: hidden;
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 8px 10px 6px;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 8px 10px 6px;
   }
   .card h2 { margin: 0 0 2px; font-size: 15px; font-weight: 650; color: #dbe7f5; }
-  .plot { min-height: 0; width: 100%; height: 100%; }
+  .plot { min-width: 0; min-height: 0; width: 100%; height: 100%; overflow: hidden; }
   .board > .monthly { grid-column: 1 / 4; }
   .board > .mag { grid-column: 4; }
   .board > .map { grid-column: 1 / 4; }
   .board > .countries { grid-column: 4; }
   .board > .depth { grid-column: 1; }
   .board > .events { grid-column: 2 / 5; }
-  .depth .plot { max-height: 176px; align-self: center; }
+  .depth .plot { align-self: center; }
   table { width: 100%; border-collapse: collapse; height: 100%; table-layout: fixed; }
   .events th:nth-child(1), .events td:nth-child(1) { width: 22%; }
   .events th:nth-child(2), .events td:nth-child(2) { width: 10%; }
@@ -210,9 +206,9 @@ PAGE = r"""<!DOCTYPE html>
   td { font-size: 12px; border-bottom: 1px solid rgba(148,163,184,.08); }
   td.mag { color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: 0; }
-  .events .body { min-height: 0; overflow: hidden; display: flex; }
+  .events .body { min-width: 0; min-height: 0; width: 100%; overflow: hidden; display: flex; }
   @media (max-width: 980px) {
-    .board { grid-template-columns: 1fr 1fr; grid-template-rows: .62fr 1.45fr .62fr .62fr; }
+    .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: .62fr 1.45fr .62fr .62fr; }
     .board > .monthly { grid-column: 1; grid-row: 1; }
     .board > .mag { grid-column: 2; grid-row: 1; }
     .board > .map { grid-column: 1 / -1; grid-row: 2; }
@@ -223,21 +219,24 @@ PAGE = r"""<!DOCTYPE html>
     header { flex-wrap: wrap; gap: 6px 12px; }
     header .titles { flex: 1 1 100%; }
     header p { white-space: normal; font-size: 11px; }
+    .header-actions { width: 100%; justify-content: flex-start; }
     nav { justify-content: flex-start; }
   }
   @media (max-width: 680px) {
+    html, body { overflow-x: hidden; }
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .kpi { padding: 6px 7px; }
     .kpi span { font-size: 9px; letter-spacing: 0; }
-    .kpi strong { font-size: clamp(16px, 5.2vw, 22px); }
+    .kpi strong { font-size: clamp(14px, 4.4vw, 20px); }
     .kpi em { display: none; }
     .board { grid-template-rows: 1fr .95fr .9fr 1fr; }
     .card { padding: 5px 6px 4px; border-radius: 10px; }
     .card h2 { font-size: 12px; }
     th, td { font-size: 9px; padding: 0 3px; }
     .events th:nth-child(5), .events td:nth-child(5) { display: none; }
+    .filters select { font-size: 10px; padding: 3px 7px; max-width: 100%; }
     nav { gap: 4px; }
-    nav a { font-size: 10.5px; padding: 3px 8px; }
+    nav a { font-size: 10px; padding: 3px 7px; }
   }
   /* El distintivo de Netlify es un iframe fijo que tapa la tabla inferior derecha */
   #nl-badge-frame,
@@ -253,13 +252,31 @@ PAGE = r"""<!DOCTYPE html>
       <h1>Observatorio sísmico · 2025</h1>
       <p id="sub"></p>
     </div>
-    <nav aria-label="Recursos del observatorio">
-      <a href="/">← Observatorio 3D</a>
-      <a href="https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb" target="_blank" rel="noopener noreferrer">Cuaderno Colab</a>
-      <a href="https://github.com/Almucero/Observatorio-Sismico/blob/main/docs/memoria.md" target="_blank" rel="noopener noreferrer">Memoria</a>
-      <a href="https://github.com/Almucero/Observatorio-Sismico" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://youtu.be/cgk_DfAwjEM" target="_blank" rel="noopener noreferrer">Vídeo</a>
-    </nav>
+    <div class="header-actions">
+      <div class="filters" aria-label="Filtros del catálogo 2025">
+        <select id="f-period" aria-label="Filtrar por periodo">
+          <option value="all">Periodo: 2025</option>
+          <option value="q1">T1 · Ene–Mar</option>
+          <option value="q2">T2 · Abr–Jun</option>
+          <option value="q3">T3 · Jul–Sep</option>
+          <option value="q4">T4 · Oct–Dic</option>
+        </select>
+        <select id="f-mag" aria-label="Filtrar por magnitud">
+          <option value="all">Mag: Todas (≥4)</option>
+          <option value="4-5">Mag: 4–5</option>
+          <option value="ge5">Mag: ≥ 5</option>
+          <option value="ge6">Mag: ≥ 6 (Fuertes)</option>
+        </select>
+        <select id="f-scope" aria-label="Filtrar por ámbito o país"></select>
+      </div>
+      <nav aria-label="Recursos del observatorio">
+        <a href="/">← Observatorio 3D</a>
+        <a href="https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb" target="_blank" rel="noopener noreferrer">Cuaderno Colab</a>
+        <a href="https://github.com/Almucero/Observatorio-Sismico/blob/main/docs/memoria.md" target="_blank" rel="noopener noreferrer">Memoria</a>
+        <a href="https://github.com/Almucero/Observatorio-Sismico" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://youtu.be/cgk_DfAwjEM" target="_blank" rel="noopener noreferrer">Vídeo</a>
+      </nav>
+    </div>
   </header>
   <section class="kpis" id="kpis"></section>
   <section class="board">
@@ -273,8 +290,16 @@ PAGE = r"""<!DOCTYPE html>
 </div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const D = JSON.parse(document.getElementById("data").textContent);
+const RAW = JSON.parse(document.getElementById("data").textContent);
+const MONTHS_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const DEPTH_CATS = ["< 70 km", "70–300 km", "≥ 300 km"];
+const MAG_CATS = ["4–5", "5–6", "6–7", "≥ 7"];
+const BASE_TOTAL = RAW.rows.length;
+const BASE_DAILY = BASE_TOTAL / 365;
+const BASE_STRONG = RAW.rows.reduce((s, r) => s + (r[1] >= 6 ? 1 : 0), 0);
+
 const ink = "#dbe7f5", muted = "#8ea0b8", grid = "rgba(148,163,184,.12)";
+const BLUE = "#38bdf8", TEAL = "#2dd4bf", AMBER = "#fbbf24", CORAL = "#fb7185";
 const base = { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
   font: { family: "Segoe UI, system-ui, sans-serif", color: muted, size: 11 },
   margin: { t: 8, r: 8, b: 28, l: 36 }, showlegend: false };
@@ -282,74 +307,236 @@ const axis = { gridcolor: grid, zeroline: false, tickfont: { size: 10, color: mu
 const cfg = { responsive: true, displayModeBar: false };
 
 const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-document.getElementById("sub").textContent =
-  `Catálogo USGS 2025 · magnitud ≥ 4 · ${miles(D.total)} sismos · país en el ${String(D.coverage).replace(".", ",")}% (${miles(D.withCountry)}); el resto, mar o fuera de fronteras.`;
+const esNum = (n, dec = 2) => n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const sign = (n) => (n > 0 ? "▲ " : n < 0 ? "▼ " : "") + Math.abs(n).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
-const sign = (n) => (n > 0 ? "▲ " : n < 0 ? "▼ " : "") + Math.abs(n);
-document.getElementById("kpis").innerHTML = [
-  ["Terremotos", D.total.toLocaleString("es-ES"), "catálogo completo", ""],
-  ["Media diaria", D.daily.toLocaleString("es-ES"), `objetivo 50/día`, D.dailyPct >= 0 ? "up" : "down", sign(D.dailyPct) + "%"],
-  ["Máxima mag.", D.maxMag.toLocaleString("es-ES"), "evento extremo", "amber"],
-  ["Fuertes M≥6", D.strong.toLocaleString("es-ES"), "referencia 150/año", D.strongDelta <= 0 ? "down" : "up", (D.strongDelta > 0 ? "+" : "") + D.strongDelta],
-].map(([label, value, note, tone, delta]) => `
-  <div class="kpi ${tone === "amber" ? "amber" : ""}">
-    <span>${label}</span><strong>${value}</strong>
-    <em class="${tone === "up" || tone === "down" ? tone : ""}">${delta ? delta + " · " : ""}${note}</em>
-  </div>`).join("");
+const scopeEl = document.getElementById("f-scope");
+[
+  ["all", "Ámbito: Global"],
+  ["land", "En tierra"],
+  ["sea", "En el mar"],
+  ...RAW.topCountries.map(c => [`c:${c}`, `País: ${c}`]),
+].forEach(([val, lbl]) => {
+  const opt = document.createElement("option");
+  opt.value = val;
+  opt.textContent = lbl;
+  scopeEl.appendChild(opt);
+});
+
+const periodEl = document.getElementById("f-period");
+const magEl = document.getElementById("f-mag");
+let currentMonths = MONTHS_ES;
+let currentYTop = 2700;
+let mapZoomBound = false;
+
+function computeAgg() {
+  const pVal = periodEl.value;
+  const mVal = magEl.value;
+  const sVal = scopeEl.value;
+  const monthBounds = pVal === "q1" ? [1, 3] : pVal === "q2" ? [4, 6] : pVal === "q3" ? [7, 9] : pVal === "q4" ? [10, 12] : [1, 12];
+  const nMonths = monthBounds[1] - monthBounds[0] + 1;
+  const cFilterIdx = sVal.startsWith("c:") ? RAW.labels.indexOf(sVal.slice(2)) : -1;
+
+  const sub = [];
+  const monthly = new Array(12).fill(0);
+  const magBins = [0, 0, 0, 0];
+  const depthBins = [0, 0, 0];
+  const cCounts = new Map();
+  let withCountry = 0, strong = 0, maxMag = 0, sumMag = 0;
+
+  for (let i = 0; i < RAW.rows.length; i++) {
+    const r = RAW.rows[i];
+    if (r[0] < monthBounds[0] || r[0] > monthBounds[1]) continue;
+    if (mVal === "4-5" && r[1] >= 5) continue;
+    if (mVal === "ge5" && r[1] < 5) continue;
+    if (mVal === "ge6" && r[1] < 6) continue;
+    if (sVal === "land" && r[5] === 0) continue;
+    if (sVal === "sea" && r[5] !== 0) continue;
+    if (cFilterIdx >= 0 && r[5] !== cFilterIdx) continue;
+
+    sub.push(r);
+    monthly[r[0] - 1]++;
+    if (r[1] < 5) magBins[0]++;
+    else if (r[1] < 6) magBins[1]++;
+    else if (r[1] < 7) magBins[2]++;
+    else magBins[3]++;
+    if (r[6] >= 0) depthBins[r[6]]++;
+    if (r[5] !== 0) {
+      withCountry++;
+      cCounts.set(r[5], (cCounts.get(r[5]) || 0) + 1);
+    }
+    if (r[1] >= 6) strong++;
+    if (r[1] > maxMag) maxMag = r[1];
+    sumMag += r[1];
+  }
+
+  // Para país concreto se conserva la comparativa Top 8 de ese periodo/magnitud
+  const rankCounts = new Map();
+  if (cFilterIdx >= 0) {
+    for (let i = 0; i < RAW.rows.length; i++) {
+      const r = RAW.rows[i];
+      if (r[0] < monthBounds[0] || r[0] > monthBounds[1]) continue;
+      if (mVal === "4-5" && r[1] >= 5) continue;
+      if (mVal === "ge5" && r[1] < 5) continue;
+      if (mVal === "ge6" && r[1] < 6) continue;
+      if (r[5] !== 0) rankCounts.set(r[5], (rankCounts.get(r[5]) || 0) + 1);
+    }
+  }
+
+  const total = sub.length;
+  const days = Math.max(Math.round(365 * nMonths / 12), 1);
+  const daily = total / days;
+  const inSea = total - withCountry;
+  const coverage = total ? Math.round(1000 * withCountry / total) / 10 : 0;
+  const meanMag = total ? sumMag / total : 0;
+  const isGlobalRate = (mVal === "all" && sVal === "all");
+  const refMonth = isGlobalRate ? Math.round(50 * 30.44) : Math.max(Math.round(total / Math.max(nMonths, 1)), 1);
+
+  const monthSeries = monthly.map((v, i) => (i + 1 >= monthBounds[0] && i + 1 <= monthBounds[1] ? v : null));
+  const useRank = cFilterIdx >= 0 ? rankCounts : cCounts;
+  let countryArr = [...useRank.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).reverse();
+  let cNames = countryArr.map(([idx]) => RAW.labels[idx]);
+  let cVals = countryArr.map(([, v]) => v);
+  if (!cNames.length) {
+    cNames = ["En el mar"];
+    cVals = [inSea];
+  }
+  const highlightName = cFilterIdx >= 0 ? RAW.labels[cFilterIdx] : null;
+  const cColors = cNames.map(nm => highlightName ? (nm === highlightName ? AMBER : "rgba(148,163,184,0.28)") : BLUE);
+
+  // Muestra determinista hasta 2.200 eventos para el mapa
+  const maxPts = 2200;
+  let sample = sub;
+  if (total > maxPts) {
+    sample = [];
+    const stride = total / maxPts;
+    for (let k = 0; k < maxPts; k++) sample.push(sub[Math.floor(k * stride)]);
+  }
+  const topEvents = [...sub].sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+  const labelParts = [];
+  if (pVal !== "all") labelParts.push(periodEl.selectedOptions[0].textContent);
+  if (mVal !== "all") labelParts.push(magEl.selectedOptions[0].textContent);
+  if (sVal !== "all") labelParts.push(scopeEl.selectedOptions[0].textContent);
+  const viewTag = labelParts.length ? labelParts.join(" · ") : "Todo 2025 · M ≥ 4";
+
+  return {
+    total, nMonths, daily, withCountry, inSea, coverage, strong, maxMag, meanMag,
+    refMonth, monthBounds, isGlobalRate, mVal, viewTag,
+    monthSeries, magBins, depthBins, cNames, cVals, cColors, sample, topEvents,
+  };
+}
 
 function fit(id) {
   const el = document.getElementById(id);
   const card = el.parentElement;
   const title = card.querySelector("h2").offsetHeight;
   el.style.height = Math.max(48, card.clientHeight - title - 14) + "px";
+  return { w: Math.max(120, Math.floor(card.clientWidth - 16)), h: Math.max(48, card.clientHeight - title - 14) };
 }
 
 function monthTicks() {
   const w = document.getElementById("monthly").clientWidth;
   const step = w < 320 ? 3 : w < 560 ? 2 : 1;
-  return D.months.x.filter((_, i) => i % step === 0);
+  return currentMonths.filter((_, i) => i % step === 0);
 }
 
 function draw() {
-["monthly", "mags", "map", "countries", "depth"].forEach(fit);
-const yTop = Math.max(...D.months.y, D.targetMonth);
-const yStep = yTop > 1500 ? 1000 : 500;
-const yTicks = [];
-for (let v = yStep; v <= yTop; v += yStep) yTicks.push(v);
-Plotly.newPlot("monthly", [{
-  x: D.months.x, y: D.months.y, mode: "lines",
-  line: { color: "#38bdf8", width: 2.5, shape: "spline" },
-  fill: "tozeroy", fillcolor: "rgba(56,189,248,.16)",
-  hovertemplate: "%{x}: %{y}<extra></extra>"
-}, {
-  x: [D.months.x[0], D.months.x.at(-1)], y: [D.targetMonth, D.targetMonth],
-  mode: "lines", line: { color: "#8ea0b8", width: 1, dash: "dot" },
-  hovertemplate: "ritmo objetivo<extra></extra>"
-}], { ...base, margin: { t: 8, r: 12, b: 28, l: 44 },
-  xaxis: { ...axis, tickangle: 0, tickmode: "array", tickvals: monthTicks() },
-  yaxis: { ...axis, automargin: true, ticklabelstandoff: 16, rangemode: "tozero", tickmode: "array",
-    tickvals: yTicks, ticktext: yTicks.map(v => v >= 1000 && v % 1000 === 0 ? `${v / 1000}k` : String(v)) } }, cfg);
+const A = computeAgg();
+const pctCat = Math.round(1000 * A.total / Math.max(BASE_TOTAL, 1)) / 10;
+const avgM = Math.round(A.total / Math.max(A.nMonths, 1));
+const k1Note = A.total === BASE_TOTAL
+  ? `${esNum(A.coverage, 1)}% tierra · ~${miles(avgM)}/mes`
+  : `${esNum(pctCat, 1)}% del anual · ~${miles(avgM)}/mes`;
 
-Plotly.newPlot("mags", [{
-  x: D.mags.x, y: D.mags.y, type: "bar",
-  marker: { color: ["#38bdf8", "#2dd4bf", "#fbbf24", "#fb7185"] },
-  text: D.mags.y.map(String), textposition: "outside",
+let k2Note = "", k2Tone = "";
+if (A.isGlobalRate) {
+  const dpct = A.total ? Math.round((A.daily / 50 - 1) * 1000) / 10 : 0;
+  k2Tone = dpct >= 0 ? "up" : "down";
+  k2Note = `${sign(dpct)}% · objetivo 50/día`;
+} else {
+  const prate = Math.round(1000 * A.daily / Math.max(BASE_DAILY, 0.01)) / 10;
+  k2Note = `${esNum(prate, 1)}% del ritmo (${esNum(BASE_DAILY)}/d)`;
+}
+
+const dmag = Math.round((A.maxMag - A.meanMag) * 10) / 10;
+const k3Note = dmag > 0 ? `+${esNum(dmag, 1)} vs media (M ${esNum(A.meanMag, 1)})` : `media M ${esNum(A.meanMag, 1)}`;
+
+let k4Note = "", k4Tone = "";
+if (A.mVal === "4-5") {
+  k4Note = "banda < M 6 · ref. 150/año";
+} else if (A.isGlobalRate) {
+  const refS = Math.max(Math.round(150 * A.nMonths / 12), 1);
+  const sdel = A.strong - refS;
+  k4Tone = sdel <= 0 ? "down" : "up";
+  k4Note = `${sdel > 0 ? "+" : ""}${sdel} · referencia ${A.nMonths === 12 ? "150/año" : refS + "/trim."}`;
+} else {
+  const pstr = Math.round(1000 * A.strong / Math.max(BASE_STRONG, 1)) / 10;
+  k4Note = `${esNum(pstr, 1)}% de ${BASE_STRONG} fuertes`;
+}
+
+document.getElementById("sub").textContent =
+  `USGS 2025 · ${A.viewTag} · ${miles(A.total)} sismos · ${esNum(A.coverage, 1)}% tierra (${miles(A.withCountry)}) · ${esNum(100 - A.coverage, 1)}% mar (${miles(A.inSea)})`;
+
+document.getElementById("kpis").innerHTML = [
+  ["Terremotos", miles(A.total), k1Note, ""],
+  ["Media diaria", esNum(A.daily), k2Note, k2Tone],
+  ["Máxima mag.", esNum(A.maxMag, 1), k3Note, "amber"],
+  ["Fuertes M≥6", miles(A.strong), k4Note, k4Tone],
+].map(([label, value, note, tone]) => `
+  <div class="kpi ${tone === "amber" ? "amber" : ""}">
+    <span>${label}</span><strong>${value}</strong>
+    <em class="${tone === "up" || tone === "down" ? tone : ""}">${note}</em>
+  </div>`).join("");
+
+const sz = Object.fromEntries(["monthly", "mags", "map", "countries", "depth"].map(id => [id, fit(id)]));
+const yVals = A.monthSeries.filter(v => v !== null);
+currentYTop = Math.max(...yVals, A.refMonth, 5);
+const yStep = currentYTop > 1500 ? 1000 : currentYTop > 500 ? 500 : currentYTop > 150 ? 100 : currentYTop > 75 ? 50 : currentYTop > 30 ? 20 : currentYTop > 12 ? 10 : 5;
+const yTicks = [0];
+for (let v = yStep; v <= currentYTop; v += yStep) yTicks.push(v);
+
+Plotly.react("monthly", [{
+  x: MONTHS_ES, y: A.monthSeries, mode: "lines",
+  line: { color: BLUE, width: 2.5, shape: "spline" },
+  fill: "tozeroy", fillcolor: "rgba(56,189,248,.16)",
+  hovertemplate: "%{x} 2025: %{y:,} sismos<extra></extra>"
+}, {
+  x: [MONTHS_ES[0], MONTHS_ES.at(-1)], y: [A.refMonth, A.refMonth],
+  mode: "lines", line: { color: muted, width: 1, dash: "dot" },
+  hovertemplate: "Referencia mensual: %{y:,} sismos/mes<extra></extra>"
+}], { ...base, width: sz.monthly.w, height: sz.monthly.h, margin: { t: 8, r: 12, b: 28, l: 44 },
+  xaxis: { ...axis, tickangle: 0, tickmode: "array", tickvals: monthTicks(), ticklabelstandoff: 4 },
+  yaxis: { ...axis, automargin: true, ticklabelstandoff: 8, rangemode: "tozero", range: [0, currentYTop * 1.15], tickmode: "array",
+    tickvals: yTicks, ticktext: yTicks.map(v => v === 0 ? "0" : v >= 1000 && v % 1000 === 0 ? `${v / 1000}k` : String(v)) } }, cfg);
+
+const magMax = Math.max(...A.magBins, 1);
+Plotly.react("mags", [{
+  x: MAG_CATS, y: A.magBins, type: "bar",
+  marker: { color: [BLUE, TEAL, AMBER, CORAL] },
+  text: A.magBins.map(miles), textposition: "outside",
   textfont: { color: ink, size: 10 }, cliponaxis: false,
-  hovertemplate: "M %{x}: %{y}<extra></extra>"
-}], { ...base, margin: { t: 18, r: 8, b: 28, l: 28 },
-  xaxis: { ...axis, type: "category" },
-  yaxis: { ...axis, showticklabels: false, showgrid: false, rangemode: "tozero" } }, cfg);
+  hovertemplate: "Banda M %{x}<br>Sismos: %{y:,}<extra></extra>"
+}], { ...base, width: sz.mags.w, height: sz.mags.h, margin: { t: 18, r: 8, b: 28, l: 8 },
+  xaxis: { ...axis, type: "category", tickfont: { size: 10, color: ink } },
+  yaxis: { ...axis, showticklabels: false, showgrid: false, rangemode: "tozero", range: [0, magMax * 1.24] } }, cfg);
 
 const mapGd = document.getElementById("map");
 const mapFloor = 1;
-Plotly.newPlot(mapGd, [{
-  type: "scattergeo", lon: D.map.lon, lat: D.map.lat, text: D.map.text,
-  customdata: D.map.mag, mode: "markers",
-  marker: { size: D.map.mag.map(m => Math.max(innerWidth < 700 ? 3.5 : 4.5, (m - 3.6) * (innerWidth < 700 ? 1.7 : 2.4))), color: D.map.mag,
-    colorscale: [[0, "#134e4a"], [.45, "#2dd4bf"], [1, "#fbbf24"]], cmin: 4, cmax: 8,
-    opacity: .8, line: { width: 0 } },
-  hovertemplate: "%{text}<br>M %{customdata}<extra></extra>"
-}], { ...base, margin: { t: 0, r: 0, b: 0, l: 0 },
+const mCustom = A.sample.map(r => [r[7], r[1].toFixed(1), r[2] === null ? "—" : String(r[2]), RAW.labels[r[5]]]);
+Plotly.react(mapGd, [{
+  type: "scattergeo",
+  lon: A.sample.map(r => r[3]), lat: A.sample.map(r => r[4]),
+  text: A.sample.map(r => r[8]),
+  customdata: mCustom, mode: "markers",
+  marker: {
+    size: A.sample.map(r => Math.max(innerWidth < 700 ? 3.5 : 4.5, (r[1] - 3.6) * (innerWidth < 700 ? 1.7 : 2.4))),
+    color: A.sample.map(r => r[1]),
+    colorscale: [[0, "#134e4a"], [.45, TEAL], [1, AMBER]], cmin: 4, cmax: 8,
+    opacity: .8, line: { width: 0 }
+  },
+  hovertemplate: "<b>%{text}</b><br>Fecha: %{customdata[0]} UTC<br>Magnitud: M %{customdata[1]} · Profundidad: %{customdata[2]} km<br>Ámbito: %{customdata[3]}<extra></extra>"
+}], { ...base, width: sz.map.w, height: sz.map.h, margin: { t: 0, r: 0, b: 0, l: 0 },
   geo: {
     projection: { type: "equirectangular", scale: mapFloor },
     domain: { x: [0, 1], y: [0, 1] },
@@ -362,6 +549,8 @@ Plotly.newPlot(mapGd, [{
     showframe: true, framecolor: "#334155", framewidth: 1,
     bgcolor: "rgba(0,0,0,0)"
   } }, { ...cfg, scrollZoom: true }).then(() => {
+  if (mapZoomBound) return;
+  mapZoomBound = true;
   const geo = mapGd._fullLayout.geo;
   const baseView = {
     "geo.projection.scale": mapFloor,
@@ -397,38 +586,45 @@ Plotly.newPlot(mapGd, [{
   });
 });
 
-const countryMax = Math.max(...D.countries.x, 1);
+const countryMax = Math.max(...A.cVals, 1);
 const narrow = innerWidth < 700;
-Plotly.newPlot("countries", [{
-  type: "bar", orientation: "h", y: D.countries.y, x: D.countries.x,
-  marker: { color: "#38bdf8" },
-  text: D.countries.x.map(v => v.toLocaleString("es-ES")),
+Plotly.react("countries", [{
+  type: "bar", orientation: "h", y: A.cNames, x: A.cVals,
+  marker: { color: A.cColors, line: { width: 0 } },
+  text: A.cVals.map(miles),
   textposition: "outside",
   textfont: { color: ink, size: narrow ? 11 : 13 },
   cliponaxis: false,
-  hovertemplate: "%{y}: %{text}<extra></extra>"
-}], { ...base, bargap: 0.36,
+  hovertemplate: "%{y}: %{x:,} sismos<extra></extra>"
+}], { ...base, width: sz.countries.w, height: sz.countries.h, bargap: 0.36,
   margin: { t: 8, r: narrow ? 4 : 8, b: 8, l: narrow ? 2 : 8 },
   xaxis: { ...axis, autorange: false, range: [0, countryMax * (narrow ? 1.58 : 1.32)], showticklabels: false, showgrid: false, zeroline: false },
-  yaxis: { ...axis, type: "category", automargin: true, ticklabelstandoff: 14, tickfont: { size: 12, color: ink } } }, cfg);
+  yaxis: { ...axis, type: "category", categoryorder: "array", categoryarray: A.cNames, automargin: true, ticklabelstandoff: 14, tickfont: { size: narrow ? 10 : 12, color: ink } } }, cfg);
 
-Plotly.newPlot("depth", [{
-  type: "pie", labels: D.depth.labels, values: D.depth.values, hole: .62,
-  domain: { x: [0.16, 0.84], y: [innerWidth < 700 ? 0.58 : 0.42, 0.98] },
-  marker: { colors: ["#38bdf8", "#6366f1", "#c084fc", "#64748b"] },
-  textinfo: "percent", textposition: "outside", texttemplate: "%{percent:.0%}",
-  textfont: { size: innerWidth < 700 ? 11 : 13, color: ink },
-  hovertemplate: "%{label}: %{value} (%{percent})<extra></extra>"
-}], { ...base, margin: { t: 2, r: 2, b: 2, l: 2 }, showlegend: true,
-  legend: { orientation: "h", y: 0, yanchor: "bottom", x: .5, xanchor: "center", font: { size: innerWidth < 700 ? 9 : 10, color: muted } } }, cfg);
+const dMax = Math.max(...A.depthBins, 1);
+const dPcts = A.depthBins.map(v => A.total ? Math.round(100 * v / A.total) : 0);
+const dHover = A.depthBins.map(v => `${miles(v)} (${esNum(A.total ? 100 * v / A.total : 0, 1)}%)`);
+const dCats = narrow ? ["<70", "70–300", "≥300"] : DEPTH_CATS;
+Plotly.react("depth", [{
+  type: "bar", x: dCats, y: A.depthBins,
+  marker: { color: [BLUE, TEAL, AMBER] },
+  text: A.depthBins.map((v, i) => `<b>${dPcts[i]}%</b><br>${miles(v)}`),
+  textposition: "outside",
+  textfont: { size: narrow ? 9 : 10.5, color: ink },
+  cliponaxis: false,
+  customdata: dHover,
+  hovertemplate: "Profundidad %{x}<br>Sismos: %{customdata}<extra></extra>"
+}], { ...base, width: sz.depth.w, height: sz.depth.h, bargap: 0.36, margin: { t: 22, r: 6, b: 24, l: 6 },
+  xaxis: { ...axis, type: "category", tickfont: { size: narrow ? 9 : 10.5, color: ink } },
+  yaxis: { ...axis, showticklabels: false, showgrid: false, zeroline: false, rangemode: "tozero", range: [0, dMax * 1.38] } }, cfg);
 
 document.getElementById("events").innerHTML = `<table>
-  <thead><tr><th>Fecha</th><th>Mag</th><th>km</th><th>Lugar</th><th>País</th></tr></thead>
-  <tbody>${D.events.map(e => `<tr><td>${e.fecha}</td><td class="mag">${e.mag}</td><td>${e.depth}</td><td>${e.place}</td><td>${e.country}</td></tr>`).join("")}</tbody>
+  <thead><tr><th>Fecha</th><th>Mag</th><th>km</th><th>Lugar</th><th>País / Ámbito</th></tr></thead>
+  <tbody>${A.topEvents.map(r => `<tr><td>${r[7]}</td><td class="mag">${r[1].toFixed(1)}</td><td>${r[2] === null ? "—" : r[2]}</td><td>${r[8]}</td><td>${RAW.labels[r[5]]}</td></tr>`).join("")}</tbody>
 </table>`;
-
 }
 
+[periodEl, magEl, scopeEl].forEach(el => el.addEventListener("change", draw));
 if (document.querySelector(".board").clientHeight < 80) {
   requestAnimationFrame(() => requestAnimationFrame(draw));
 } else {
@@ -436,8 +632,10 @@ if (document.querySelector(".board").clientHeight < 80) {
 }
 
 addEventListener("resize", () => {
-  ["monthly", "mags", "map", "countries", "depth"].forEach(fit);
-  for (const id of ["monthly", "mags", "map", "countries", "depth"]) Plotly.Plots.resize(id);
+  for (const id of ["monthly", "mags", "map", "countries", "depth"]) {
+    const s = fit(id);
+    Plotly.relayout(id, { width: s.w, height: s.h });
+  }
   Plotly.relayout("monthly", { "xaxis.tickvals": monthTicks() });
 });
 </script>
@@ -464,7 +662,7 @@ def load() -> pd.DataFrame:
     df["depth_km"] = pd.to_numeric(df["depth_km"], errors="coerce")
     df["mag_band"] = df["mag"].map(mag_band)
     df["depth_band"] = df["depth_km"].map(depth_band)
-    df["country_label"] = df["pais_nombre"].where(df["country_id"] != "SIN_PAIS", "Sin país")
+    df["country_label"] = df["pais_nombre"].where(df["country_id"] != "SIN_PAIS", "En el mar")
     return df
 
 

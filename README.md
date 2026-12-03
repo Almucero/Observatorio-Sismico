@@ -34,8 +34,8 @@ Para dar respuesta rigurosa a esta cuestión, el sistema combina cinco piezas:
 | Recurso | Destino / Acceso | Descripción |
 | --- | --- | --- |
 | **Observatorio 3D** | [observatorio-sismico-alvaro.netlify.app](https://observatorio-sismico-alvaro.netlify.app) | Panel público en Netlify con globo 3D interactivo, filtros, métricas y respaldo offline mediante Blobs. |
-| **Cuadro de Mando 2025** | [observatorio-sismico-alvaro.netlify.app/dashboard/](https://observatorio-sismico-alvaro.netlify.app/dashboard/) | Dashboard web estático en Plotly generado desde Supabase sobre el catálogo USGS de magnitud ≥ 4. |
-| **Cuaderno Analítico** | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno Python con Plotly (`graph_objects`) conectado en vivo a Supabase: auditoría de fuentes y cuadro de mando 2025 (mismos filtros que `/dashboard/`). |
+| **Cuadro de Mando 2025** | [observatorio-sismico-alvaro.netlify.app/dashboard/](https://observatorio-sismico-alvaro.netlify.app/dashboard/) | Dashboard web estático en Plotly.js generado desde Supabase sobre el catálogo USGS M ≥ 4, con filtros interactivos por periodo, magnitud y ámbito/país. |
+| **Cuaderno Analítico** | [Abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb) | Cuaderno Python con Plotly (`graph_objects`) conectado en vivo a Supabase: auditoría operativa, diagnóstico de calidad, cuadro de mando 2025 interactivo y conclusiones. |
 | **Memoria Técnica** | [`docs/memoria.md`](docs/memoria.md) | Documento completo con análisis de calidad, modelado relacional, conclusiones, complejidad y costes. |
 
 ---
@@ -320,7 +320,7 @@ docker compose --profile bi up -d
 docker compose --profile jupyter up --build -d
 ```
 
-- El servicio `jupyter` es opcional y no interviene en el pipeline ni en la web pública; sirve únicamente como entorno reproducible para ejecutar cuadernos. Las diferencias en local (`IN_COLAB = False`, `.env`, `2.200` puntos en mapa y tamaño ~5 MB al guardar salidas) se detallan en [`docs/supabase-colab.md`](docs/supabase-colab.md).
+- El servicio `jupyter` es opcional y no interviene en el pipeline ni en la web pública; sirve únicamente como entorno reproducible para ejecutar cuadernos. Las diferencias en local (`IN_COLAB = False`, `.env`, `2.200` puntos base en mapa y renderizador `notebook_connected` por CDN) se detallan en [`docs/supabase-colab.md`](docs/supabase-colab.md).
 
 ---
 

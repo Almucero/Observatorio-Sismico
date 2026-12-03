@@ -43,11 +43,12 @@ postgresql://postgres.<PROJECT_REF>:<PASSWORD>@aws-1-<REGION>.pooler.supabase.co
 
 ## 3. Cuaderno analítico Plotly (`notebooks/observatorio_plotly_colab.ipynb`)
 
-El cuaderno está estructurado en dos bloques. Comparte origen/filtros con el dashboard web estático; el pintado del cuadro de mando es **Plotly Python** (no el HTML de `/dashboard/`):
+El cuaderno está estructurado en cuatro bloques tras la cabecera (que define **objetivo** y **audiencia**). Comparte origen/filtros con el dashboard web estático; el pintado del cuadro de mando es **Plotly Python** (no el HTML de `/dashboard/`):
 
-- **Cabecera:** Enlaces directos al [panel 3D en vivo](https://observatorio-sismico-alvaro.netlify.app/), al [dashboard estático `/dashboard/`](https://observatorio-sismico-alvaro.netlify.app/dashboard/), al repositorio, a la [memoria técnica](memoria.md) y al [vídeo de defensa](https://youtu.be/cgk_DfAwjEM).
-- **Sección 1 (Conexión y auditoría en vivo):** Conecta con Supabase mediante SSL y consulta las vistas operativas `bi.v_salud_fuentes`, `bi.v_calidad_cuarentena` y `bi.v_duplicados_fuentes`.
-- **Sección 2 (Cuadro de mando KPI · Catálogo 2025):** En la última celda consulta `bi.v_sismos_actuales` (mismos filtros que [`scripts/build_dashboard_kpis.py`](../scripts/build_dashboard_kpis.py)) y pinta el cuadro de mando con **Plotly Python** (`plotly.graph_objects` + `fig.show()`), sin HTML embebido ([documentación de KPIs](dashboard-kpis.md); Metabase BI en [`docs/metabase.md`](metabase.md)).
+- **Sección 1 (Extracción SQL y auditoría en vivo):** Conecta con `SQLAlchemy` mediante SSL, audita `bi.v_salud_fuentes`, `bi.v_calidad_cuarentena` y `bi.v_duplicados_fuentes`, extrae las 9 columnas del catálogo 2025 aplicando `LEFT JOIN public.pais` (equivalente directo de `bi.v_sismos_actuales`) y libera las conexiones con `engine.dispose()`.
+- **Sección 2 (Calidad previa, limpieza y preparación):** Analiza tipos, nulos, rangos y duplicados sobre `df_raw`, agrupa los eventos marítimos bajo `"En el mar"`, genera variables derivadas y construye tablas agregadas por visualización (`preparar_agregados`).
+- **Sección 3 (Cuadro de mando interactivo KPI · Catálogo 2025):** Dibuja el panel `go.Figure` con **Plotly Python** (`4` KPIs comparativos, barras de profundidad y magnitud desde cero, mapa 2D con tooltips completos y `3` filtros por periodo, magnitud y ámbito/país) ([documentación de KPIs](dashboard-kpis.md); Metabase BI en [`docs/metabase.md`](metabase.md)).
+- **Sección 4 (Conclusiones):** Resume los hallazgos cuantitativos principales del catálogo 2025 para protección civil y divulgación.
 
 ---
 
@@ -89,7 +90,7 @@ Después de instalar los paquetes, basta con seleccionar el intérprete `.venv` 
 | --- | --- | --- |
 | **Resolución de credenciales** | Lee el secreto privado `DATABASE_URL` en `userdata` y recurre a `getpass` si no existe. | Carga `.env` mediante `python-dotenv` y prioriza `DATABASE_URL`, con respaldo en `POSTGRES_*`. |
 | **Host PostgreSQL local** | Requiere URI remota accesible desde Internet (Supabase). | Dentro de Docker usa `POSTGRES_HOST=postgres`; en `.venv` sin `DATABASE_URL` requiere `127.0.0.1`. |
-| **Muestreo del mapa** | Limita los puntos geográficos a un máximo de `900`. | Amplía el muestreo del mapa hasta `2.200` eventos. |
-| **Renderizador y tamaño al guardar** | Widget HTML interactivo embebido en Colab. | Renderizador local de Plotly; guardar el `.ipynb` tras ejecutar incrusta ~5 MB de HTML, por lo que conviene no subir ejecuciones locales redundantes a Git. |
+| **Muestreo del mapa** | Limita los puntos geográficos a `900` en la vista base (y `600` por filtro). | Amplía el muestreo base hasta `2.200` eventos (`600` por filtro). |
+| **Renderizador y tamaño al guardar** | Renderer `colab` interactivo. | Renderer `notebook_connected` (Plotly.js vía CDN, ~2,3 MB guardado con vistas precalculadas). |
 
 Además, [`pyrefly.toml`](../pyrefly.toml) desactiva avisos de importación para dependencias opcionales de cuadernos/Docker y `.gitignore` excluye `.ipynb_checkpoints/` para evitar archivos temporales en el repositorio.

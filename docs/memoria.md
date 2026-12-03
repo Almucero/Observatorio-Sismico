@@ -127,7 +127,7 @@ Topic `terremotos.replay`, schema `replay`, etiqueta UI `dataMode=replay`.
 - **Vídeo de defensa en YouTube:** [https://youtu.be/cgk_DfAwjEM](https://youtu.be/cgk_DfAwjEM) (14:42, 1.35x, con marcas de tiempo por bloques temáticos).
 - **Miniatura oficial del vídeo:** `docs/evidencias/capturas/miniatura-video.jpg`
 - **Panel público desplegado:** <https://observatorio-sismico-alvaro.netlify.app>  
-- **Cuadro de mando 2025 (`/dashboard/`):** <https://observatorio-sismico-alvaro.netlify.app/dashboard/> (HTML estático compilado directamente desde Supabase `bi.v_sismos_actuales`).
+- **Cuadro de mando 2025 (`/dashboard/`):** <https://observatorio-sismico-alvaro.netlify.app/dashboard/> (HTML estático compilado desde Supabase `bi.v_sismos_actuales` con filtros por periodo, magnitud y ámbito/país en cliente, alineado con el cuaderno Plotly).
 - **Base de datos en la nube (Supabase):** PostgreSQL 17 con conexión SSL vía *Session Pooler* (`:5432`), seguridad RLS en `public` y `replay`, y vistas analíticas de solo lectura en `bi.*` (documentado en [`docs/supabase-colab.md`](supabase-colab.md) y [`docs/metabase.md`](metabase.md)).
 - **Cuaderno analítico (Colab / Jupyter):** [`notebooks/observatorio_plotly_colab.ipynb`](../notebooks/observatorio_plotly_colab.ipynb) ([abrir en Google Colab](https://colab.research.google.com/github/Almucero/Observatorio-Sismico/blob/main/notebooks/observatorio_plotly_colab.ipynb)), conectado a Supabase con auditoría en vivo y cuadro de mando 2025 en **Plotly Python** (mismos filtros USGS `M≥4` que `/dashboard/`).
 - **API (túnel ngrok):** <https://jasmine-unpainted-oat.ngrok-free.dev>  
