@@ -146,14 +146,71 @@ PAGE = r"""<!DOCTYPE html>
   header p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; }
-  .filters select {
-    padding: 4px 10px; border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, .28); background: var(--card);
+  .dd { position: relative; min-width: 0; }
+  .dd-trigger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 4px 13px 4px 11px; border-radius: 999px;
+    border: 1px solid rgba(160, 205, 255, .20); background: var(--card);
     color: var(--ink); font: 600 11.5px/1.25 "Segoe UI", system-ui, sans-serif;
-    cursor: pointer; outline: none; transition: border-color .16s ease, background .16s ease;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, color .16s ease;
   }
-  .filters select:hover, .filters select:focus-visible { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .12); }
-  .filters select option { background: #101826; color: #e8eef8; }
+  .dd-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+  .dd-trigger svg {
+    flex-shrink: 0; width: 10px; height: 10px; fill: none; stroke: var(--muted);
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+    margin-right: 1px; transition: rotate .2s ease, stroke .16s ease;
+  }
+  .dd-trigger:hover { border-color: rgba(56, 189, 248, .48); background: rgba(56, 189, 248, .14); color: #fff; }
+  .dd-trigger:hover svg { stroke: #dbe7f5; }
+  .dd-trigger[aria-expanded="true"] svg { rotate: 180deg; stroke: #7dd3fc; }
+  .dd-trigger:focus-visible, .dd-trigger[aria-expanded="true"] {
+    outline: none; border-color: rgba(56, 189, 248, .7);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, .16);
+  }
+  .dd-menu {
+    position: fixed; z-index: 2000; inset: auto; margin: 0; padding: 5px;
+    display: none; flex-direction: column; gap: 5px; border-radius: 12px;
+    border: 1px solid rgba(160, 205, 255, .24);
+    background:
+      linear-gradient(160deg, rgba(120, 180, 255, .12), transparent 45%),
+      rgba(8, 18, 36, .88);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 14px 34px rgba(0, 0, 0, .55);
+    color: var(--ink); font: inherit; overflow: hidden;
+    touch-action: pan-y; overscroll-behavior: contain;
+  }
+  .dd-menu.open { display: flex; animation: menu-in .16s ease-out; }
+  @keyframes menu-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
+  .dd-menu input {
+    flex-shrink: 0; height: 28px; padding: 0 8px; border-radius: 8px;
+    border: 1px solid rgba(160, 205, 255, .18);
+    background: rgba(3, 10, 24, .55); color: var(--ink);
+    font: inherit; font-size: 11.5px;
+  }
+  .dd-menu input::placeholder { color: var(--muted); }
+  .dd-menu input:focus { outline: none; border-color: rgba(56, 189, 248, .7); }
+  .dd-menu ul {
+    min-height: 0; margin: 0; padding: 3px 0; list-style: none;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  .dd-menu ul.scrollable {
+    padding: 6px 0;
+    -webkit-mask: linear-gradient(to bottom, transparent 0px, #000 12px, #000 calc(100% - 12px), transparent 100%);
+    mask: linear-gradient(to bottom, transparent 0px, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  }
+  .dd-menu ul::-webkit-scrollbar { width: 6px; }
+  .dd-menu ul::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(56, 189, 248, .38); }
+  .dd-menu li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 8px; border-radius: 8px; font-size: 11.5px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .dd-menu li small { font-size: 10px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .dd-menu li.active, .dd-menu li:hover { background: rgba(56, 189, 248, .16); }
+  .dd-menu li[aria-selected="true"] span { font-weight: 650; color: #7dd3fc; }
+  .dd-menu li.none { justify-content: center; color: var(--muted); cursor: default; }
   nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 100%; }
   nav a {
     display: inline-flex; align-items: center; gap: 5px;
@@ -234,7 +291,7 @@ PAGE = r"""<!DOCTYPE html>
     .card h2 { font-size: 12px; }
     th, td { font-size: 9px; padding: 0 3px; }
     .events th:nth-child(5), .events td:nth-child(5) { display: none; }
-    .filters select { font-size: 10px; padding: 3px 7px; max-width: 100%; }
+    .dd-trigger { font-size: 10px; padding: 3px 10px 3px 9px; gap: 5px; max-width: 100%; }
     nav { gap: 4px; }
     nav a { font-size: 10px; padding: 3px 7px; }
   }
@@ -254,20 +311,9 @@ PAGE = r"""<!DOCTYPE html>
     </div>
     <div class="header-actions">
       <div class="filters" aria-label="Filtros del catálogo 2025">
-        <select id="f-period" aria-label="Filtrar por periodo">
-          <option value="all">Periodo: 2025</option>
-          <option value="q1">T1 · Ene–Mar</option>
-          <option value="q2">T2 · Abr–Jun</option>
-          <option value="q3">T3 · Jul–Sep</option>
-          <option value="q4">T4 · Oct–Dic</option>
-        </select>
-        <select id="f-mag" aria-label="Filtrar por magnitud">
-          <option value="all">Mag: Todas (≥4)</option>
-          <option value="4-5">Mag: 4–5</option>
-          <option value="ge5">Mag: ≥ 5</option>
-          <option value="ge6">Mag: ≥ 6 (Fuertes)</option>
-        </select>
-        <select id="f-scope" aria-label="Filtrar por ámbito o país"></select>
+        <div class="dd" id="dd-period"></div>
+        <div class="dd" id="dd-mag"></div>
+        <div class="dd" id="dd-scope"></div>
       </div>
       <nav aria-label="Recursos del observatorio">
         <a href="/">← Observatorio 3D</a>
@@ -310,29 +356,273 @@ const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")
 const esNum = (n, dec = 2) => n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const sign = (n) => (n > 0 ? "▲ " : n < 0 ? "▼ " : "") + Math.abs(n).toLocaleString("es-ES", { maximumFractionDigits: 1 });
 
-const scopeEl = document.getElementById("f-scope");
-[
-  ["all", "Ámbito: Global"],
-  ["land", "En tierra"],
-  ["sea", "En el mar"],
-  ...RAW.topCountries.map(c => [`c:${c}`, `País: ${c}`]),
-].forEach(([val, lbl]) => {
-  const opt = document.createElement("option");
-  opt.value = val;
-  opt.textContent = lbl;
-  scopeEl.appendChild(opt);
+const plainText = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const ddInstances = [];
+
+function createDropdown(host, cfgDd) {
+  let value = cfgDd.value;
+  let open = false;
+  let query = "";
+  let active = 0;
+  let lastW = innerWidth;
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "dd-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-label", cfgDd.label);
+  trigger.setAttribute("aria-expanded", "false");
+  const trigLbl = document.createElement("span");
+  trigger.append(trigLbl);
+  trigger.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>');
+
+  const menu = document.createElement("div");
+  menu.className = "dd-menu";
+  let searchEl = null;
+  if (cfgDd.searchable) {
+    searchEl = document.createElement("input");
+    searchEl.type = "text";
+    searchEl.placeholder = "Buscar…";
+    searchEl.autocomplete = "off";
+    searchEl.setAttribute("aria-label", `Buscar: ${cfgDd.label}`);
+    menu.append(searchEl);
+  }
+  const ul = document.createElement("ul");
+  ul.setAttribute("role", "listbox");
+  ul.setAttribute("aria-label", cfgDd.label);
+  menu.append(ul);
+  host.append(trigger);
+  document.body.append(menu);
+
+  const visibleOpts = () => {
+    const q = plainText(query);
+    return q ? cfgDd.options.filter(o => plainText(o.label + " " + (o.short || "")).includes(q)) : cfgDd.options;
+  };
+  const selectedOpt = () => cfgDd.options.find(o => o.value === value) || cfgDd.options[0];
+  const syncTrigger = () => {
+    const sel = selectedOpt();
+    trigLbl.textContent = sel ? (sel.short || sel.label) : "—";
+  };
+
+  function renderList() {
+    const opts = visibleOpts();
+    ul.innerHTML = "";
+    if (!opts.length) {
+      const li = document.createElement("li");
+      li.className = "none";
+      li.textContent = "Sin resultados";
+      ul.append(li);
+      ul.classList.remove("scrollable");
+      return;
+    }
+    if (active >= opts.length) active = 0;
+    opts.forEach((opt, i) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", String(opt.value === value));
+      if (i === active) li.className = "active";
+      const sp = document.createElement("span");
+      sp.textContent = opt.label;
+      li.append(sp);
+      if (opt.hint) {
+        const sm = document.createElement("small");
+        sm.textContent = opt.hint;
+        li.append(sm);
+      }
+      li.addEventListener("mousemove", () => {
+        if (active === i) return;
+        ul.querySelector("li.active")?.classList.remove("active");
+        active = i;
+        li.classList.add("active");
+      });
+      li.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        pick(opt);
+      });
+      ul.append(li);
+    });
+    ul.classList.toggle("scrollable", opts.length > 7);
+  }
+
+  function updatePos() {
+    const box = trigger.getBoundingClientRect();
+    const maxW = innerWidth - 16;
+    const width = Math.min(maxW, Math.max(box.width, cfgDd.searchable ? 220 : 185));
+    menu.style.width = `${width}px`;
+    const fitsRight = box.left + width <= innerWidth - 8;
+    menu.style.left = `${Math.max(8, fitsRight ? box.left : box.right - width)}px`;
+    const below = innerHeight - box.bottom - 18;
+    const above = box.top - 18;
+    if (below < 150 && above > below) {
+      menu.style.top = "auto";
+      menu.style.bottom = `${innerHeight - box.top + 6}px`;
+      menu.style.maxHeight = `${Math.max(120, Math.min(340, above))}px`;
+    } else {
+      menu.style.bottom = "auto";
+      menu.style.top = `${box.bottom + 6}px`;
+      menu.style.maxHeight = `${Math.max(120, Math.min(340, below))}px`;
+    }
+  }
+
+  function pick(opt) {
+    value = opt.value;
+    syncTrigger();
+    closeMenu();
+    trigger.focus();
+    cfgDd.onChange(value);
+  }
+
+  function closeMenu() {
+    if (!open) return;
+    open = false;
+    menu.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function openMenu() {
+    if (open) return;
+    ddInstances.forEach(fn => fn !== closeMenu && fn());
+    open = true;
+    query = "";
+    if (searchEl) searchEl.value = "";
+    active = Math.max(0, cfgDd.options.findIndex(o => o.value === value));
+    renderList();
+    updatePos();
+    menu.classList.add("open");
+    trigger.setAttribute("aria-expanded", "true");
+    if (innerWidth > 600 && searchEl) searchEl.focus();
+    requestAnimationFrame(() => ul.querySelector("li.active")?.scrollIntoView({ block: "nearest" }));
+  }
+
+  ddInstances.push(closeMenu);
+
+  trigger.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    open ? closeMenu() : openMenu();
+  });
+
+  document.addEventListener("pointerdown", (ev) => {
+    if (open && !trigger.contains(ev.target) && !menu.contains(ev.target)) closeMenu();
+  });
+
+  if (searchEl) {
+    searchEl.addEventListener("input", () => {
+      query = searchEl.value;
+      active = 0;
+      renderList();
+    });
+  }
+
+  const handleKey = (ev) => {
+    if (!open) {
+      if (ev.target === trigger && (ev.key === "ArrowDown" || ev.key === "Enter" || ev.key === " ")) {
+        openMenu();
+        ev.preventDefault();
+      }
+      return;
+    }
+    const opts = visibleOpts();
+    const step = ev.key === "ArrowDown" ? 1 : ev.key === "ArrowUp" ? -1 : 0;
+    if (step && opts.length) {
+      active = Math.max(0, Math.min(opts.length - 1, active + step));
+      renderList();
+      requestAnimationFrame(() => ul.querySelector("li.active")?.scrollIntoView({ block: "nearest" }));
+    } else if (ev.key === "Enter" && opts[active]) {
+      pick(opts[active]);
+    } else if (ev.key === "Escape") {
+      closeMenu();
+      trigger.focus();
+    } else {
+      return;
+    }
+    ev.preventDefault();
+  };
+  host.addEventListener("keydown", handleKey);
+  menu.addEventListener("keydown", handleKey);
+
+  addEventListener("resize", () => {
+    if (innerWidth !== lastW) { lastW = innerWidth; closeMenu(); }
+  });
+
+  syncTrigger();
+  return {
+    getValue: () => value,
+    getLabel: () => { const s = selectedOpt(); return s ? (s.short || s.label) : ""; },
+    setValue: (v) => { value = v; syncTrigger(); },
+  };
+}
+
+const qCounts = [0, 0, 0, 0];
+const mCounts = [0, 0, 0];
+const cTotals = new Map();
+let landTotal = 0;
+for (let i = 0; i < RAW.rows.length; i++) {
+  const r = RAW.rows[i];
+  qCounts[Math.floor((r[0] - 1) / 3)]++;
+  if (r[1] < 5) mCounts[0]++;
+  if (r[1] >= 5) mCounts[1]++;
+  if (r[1] >= 6) mCounts[2]++;
+  if (r[5] !== 0) {
+    landTotal++;
+    cTotals.set(r[5], (cTotals.get(r[5]) || 0) + 1);
+  }
+}
+const allCountriesOpts = [...cTotals.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .map(([idx, cnt]) => ({
+    value: `c:${RAW.labels[idx]}`,
+    label: RAW.labels[idx],
+    short: `País: ${RAW.labels[idx]}`,
+    hint: miles(cnt),
+  }));
+
+const ddPeriod = createDropdown(document.getElementById("dd-period"), {
+  label: "Periodo",
+  value: "all",
+  options: [
+    { value: "all", label: "Periodo: 2025", hint: miles(BASE_TOTAL) },
+    { value: "q1", label: "T1 · Ene–Mar", hint: miles(qCounts[0]) },
+    { value: "q2", label: "T2 · Abr–Jun", hint: miles(qCounts[1]) },
+    { value: "q3", label: "T3 · Jul–Sep", hint: miles(qCounts[2]) },
+    { value: "q4", label: "T4 · Oct–Dic", hint: miles(qCounts[3]) },
+  ],
+  onChange: () => draw(),
 });
 
-const periodEl = document.getElementById("f-period");
-const magEl = document.getElementById("f-mag");
+const ddMag = createDropdown(document.getElementById("dd-mag"), {
+  label: "Magnitud",
+  value: "all",
+  options: [
+    { value: "all", label: "Mag: Todas (≥4)", hint: miles(BASE_TOTAL) },
+    { value: "4-5", label: "Mag: 4–5", hint: miles(mCounts[0]) },
+    { value: "ge5", label: "Mag: ≥ 5", hint: miles(mCounts[1]) },
+    { value: "ge6", label: "Mag: ≥ 6 (Fuertes)", hint: miles(mCounts[2]) },
+  ],
+  onChange: () => draw(),
+});
+
+const ddScope = createDropdown(document.getElementById("dd-scope"), {
+  label: "Ámbito o país",
+  searchable: true,
+  value: "all",
+  options: [
+    { value: "all", label: "Ámbito: Global", hint: miles(BASE_TOTAL) },
+    { value: "land", label: "En tierra", hint: miles(landTotal) },
+    { value: "sea", label: "En el mar", hint: miles(BASE_TOTAL - landTotal) },
+    ...allCountriesOpts,
+  ],
+  onChange: () => draw(),
+});
+
 let currentMonths = MONTHS_ES;
 let currentYTop = 2700;
 let mapZoomBound = false;
 
 function computeAgg() {
-  const pVal = periodEl.value;
-  const mVal = magEl.value;
-  const sVal = scopeEl.value;
+  const pVal = ddPeriod.getValue();
+  const mVal = ddMag.getValue();
+  const sVal = ddScope.getValue();
   const monthBounds = pVal === "q1" ? [1, 3] : pVal === "q2" ? [4, 6] : pVal === "q3" ? [7, 9] : pVal === "q4" ? [10, 12] : [1, 12];
   const nMonths = monthBounds[1] - monthBounds[0] + 1;
   const cFilterIdx = sVal.startsWith("c:") ? RAW.labels.indexOf(sVal.slice(2)) : -1;
@@ -415,9 +705,9 @@ function computeAgg() {
   const topEvents = [...sub].sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   const labelParts = [];
-  if (pVal !== "all") labelParts.push(periodEl.selectedOptions[0].textContent);
-  if (mVal !== "all") labelParts.push(magEl.selectedOptions[0].textContent);
-  if (sVal !== "all") labelParts.push(scopeEl.selectedOptions[0].textContent);
+  if (pVal !== "all") labelParts.push(ddPeriod.getLabel());
+  if (mVal !== "all") labelParts.push(ddMag.getLabel());
+  if (sVal !== "all") labelParts.push(ddScope.getLabel());
   const viewTag = labelParts.length ? labelParts.join(" · ") : "Todo 2025 · M ≥ 4";
 
   return {
@@ -624,7 +914,6 @@ document.getElementById("events").innerHTML = `<table>
 </table>`;
 }
 
-[periodEl, magEl, scopeEl].forEach(el => el.addEventListener("change", draw));
 if (document.querySelector(".board").clientHeight < 80) {
   requestAnimationFrame(() => requestAnimationFrame(draw));
 } else {
